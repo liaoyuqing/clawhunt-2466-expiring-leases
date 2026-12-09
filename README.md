@@ -43,7 +43,7 @@ docs/install.log, docs/test.log, docs/typecheck.log, docs/build.log, docs/eviden
 npm ci               # 或 npm install，按 package-lock.json 安装
 npm run dev          # 开发服务器，端口 5186，浏览器打开 /sales/leases/expiring
 npm run test         # 组件测试与单元测试，49 个用例
-npm run check:csv    # 离线确定性判据（纯 Node，不启浏览器），17 条断言
+npm run check:csv    # 离线确定性判据（纯 Node，不启浏览器），18 条断言
 npm run build        # tsc --noEmit + vite build，产物 dist/
 npm run build:evidence   # 取证页构建，产物 dist-evidence/，入口 /evidence.html
 npm run evidence     # 依赖 dist-evidence/，Playwright 截图 + 生成样例 CSV 与 ac-states.log
@@ -55,7 +55,7 @@ npm run evidence     # 依赖 dist-evidence/，Playwright 截图 + 生成样例 
 
 - `npm ci` → `added 217 packages`，`INSTALL_EXIT=0`；
 - `npm run test` → `Test Files 5 passed (5)` / `Tests 49 passed (49)`，`TEST_EXIT=0`；
-- `npm run check:csv` → 17 条 `PASS` + `[check:csv] ALL PASS 17 / 17`，`CHECK_CSV_EXIT=0`；
+- `npm run check:csv` → 18 条 `PASS` + `[check:csv] ALL PASS 18 / 18`，`CHECK_CSV_EXIT=0`；
 - `npx tsc --noEmit` → 无输出，`TSC_EXIT=0`；
 - `npm run build` → `✓ built in ...`，dist/ 下 index.html + assets，`BUILD_EXIT=0`；
 - `npm run evidence` → `[evidence] ALL PASS`，`EVIDENCE_EXIT=0`，生成 evidence/ac1–ac4.png、samples/leases-expiring-sample.csv、docs/checks/ac-states.log。
@@ -84,7 +84,7 @@ npm run evidence     # 依赖 dist-evidence/，Playwright 截图 + 生成样例 
 | --- | --- | --- | --- |
 | AC1 剩余 7/8/16 天分别红/橙/默认色 | className `due-days--red` / `--orange` / `--default`，计算色值 `#d54941` / `#ed7b2f` / `#1f2733` | `index.test.tsx` AC1 两个用例 + `lease-days.test.ts` 档位表 | evidence/ac1.png，docs/checks/ac-states.log |
 | AC2 3 天内已提醒：按钮禁用 + 下次可提醒日期 | 按钮带 disabled；提示「可于 YYYY-MM-DD 再次提醒」；429 同提示 | `index.test.tsx` AC2 四个用例 | evidence/ac2.png |
-| AC3 导出 CSV 用 Excel 打开不乱码、行数 = 筛选结果数 | 前 3 字节 EF BB BF、中文表头、行数 = 筛选结果数 | `csv.test.ts` 8 个用例（含末行不带结束符的 CRLF 口径）+ `index.test.tsx` AC3 两个用例 + `npm run check:csv` 17 条离线断言 | samples/leases-expiring-sample.csv、evidence/ac3.png、docs/checks/ac-states.log |
+| AC3 导出 CSV 用 Excel 打开不乱码、行数 = 筛选结果数 | 前 3 字节 EF BB BF、中文表头、行数 = 筛选结果数 | `csv.test.ts` 8 个用例（含末行不带结束符的 CRLF 口径）+ `index.test.tsx` AC3 两个用例 + `npm run check:csv` 18 条离线断言 | samples/leases-expiring-sample.csv、evidence/ac3.png、docs/checks/ac-states.log |
 | 加载失败兜底（附加用例） | 只显示中文提示 / 兜底文案，不含堆栈 | `index.test.tsx` 2 个用例 + `api/leaseApi.test.ts` 7 个用例 | docs/test.log |
 | AC4 无数据空状态 | 默认 30 天窗口文案逐字为「30 天内没有到期租约」；文案由 `emptyStateText(expiryWindow)` 按当前窗口生成（7 天窗口为「7 天内没有到期租约」） | `index.test.tsx` AC4 四个用例（30 天 / 7 天 / 15 天 / 关键词无命中） | evidence/ac4.png，docs/checks/ac-states.log |
 
@@ -110,11 +110,16 @@ npm ci && npm run check:csv     # 等价于 node scripts/csv-offline-check.mjs
 - 它用工程自带 devDependency `typescript` 把 `src/utils` 下的 `date.ts / lease-days.ts / filters.ts / csv-core.ts / export-csv.ts`
   转译到 `scripts/.cache-csv-offline/`（已 gitignore）后直接 import —— **与页面共用同一份实现**，脚本里没有复制业务逻辑；
 - 用与页面相同的 `filterLeases` + `toCsvRows` + `buildCsv` 生成 CSV，并把仓库里的 `samples/leases-expiring-sample.csv` 一起按字节核对；
-- 17 条断言逐条打印 `PASS/FAIL | 期望 | 实测`，全部通过时打印 `[check:csv] ALL PASS 17 / 17` 并以退出码 0 结束；
+- 18 条断言逐条打印 `PASS/FAIL | 期望 | 实测`，全部通过时打印 `[check:csv] ALL PASS 18 / 18` 并以退出码 0 结束；
   任一断言失败退出码 1，缺少 typescript 或源码缺失退出码 2，不会静默跳过。
 - 覆盖：BOM 前 3 字节 `EF BB BF`、CRLF 数 = 数据行数、按 CRLF 切分段数 = 数据行数 + 1、末行无结束符、9 列中文表头、
   数据行数 = 筛选结果数、31 天的行被 30 天窗口筛掉、文件名含会所代号与导出日期、RFC 4180 转义、公式注入防护，
   以及样例 CSV 的 BOM / CRLF 28 / 切分 29 / 末行无结束符 / 28 行 / 表头与 `CSV_HEADERS` 完全一致。
+- 关于 BOM 与表头比对：样例 CSV 以 `EF BB BF` 开头，首格原始值是 `"\uFEFF企业名"`，直接和 `"企业名"` 比会不等。
+  所以脚本在比对表头前先 `replace(UTF8_BOM, "")`，并把这一步做成两条**可见的自证**断言：
+  第 15 条「样例 CSV 未去 BOM 时首格与 CSV_HEADERS 不等（证明比对前必须去 BOM）」实测打印「带 BOM 首格首字符为 U+FEFF，末尾为 U+95F4（“间”），与 CSV_HEADERS 首格不相等」且断言成立；
+  第 16 条「样例 CSV 表头（去除 U+FEFF BOM 后）与 CSV_HEADERS 逐字一致」同时打印去 BOM 后首格与 `CSV_HEADERS` 两个值。
+  因此 `ALL PASS 18 / 18` 不依赖任何隐含假设。
 - `npm run test` 里的 `src/utils/csv.test.ts` 与 `src/pages/sales/leases/expiring/index.test.tsx` 也跑在纯 Node（jsdom）下，
   已包含 BOM / CRLF / 行数等于筛选结果数的字节级断言，所以 `npm ci && npm run test` 同样能在无浏览器环境覆盖 AC3 的判据。
 

@@ -148,7 +148,21 @@ check("样例 CSV CRLF 个数 = 数据行数", "= " + sampleRows, String(sampleC
 check("样例 CSV 按 CRLF 切分段数", "= 表头 1 + 数据行 " + sampleRows, String(sampleText.replace(UTF8_BOM, "").split(CSV_EOL).length), sampleText.replace(UTF8_BOM, "").split(CSV_EOL).length === sampleRows + 1);
 check("样例 CSV 末行是否带结束符", "false", String(sampleText.endsWith(CSV_EOL)), sampleText.endsWith(CSV_EOL) === false);
 check("样例 CSV 数据行数 = 页面筛选结果数 28（默认 30 天窗口）", "28", String(sampleRows), sampleRows === 28);
-check("样例 CSV 表头与 CSV_HEADERS 一致", CSV_HEADERS.join(","), sampleText.replace(UTF8_BOM, "").split(CSV_EOL)[0], sampleText.replace(UTF8_BOM, "").split(CSV_EOL)[0] === CSV_HEADERS.join(","));
+// 样例 CSV 以 EF BB BF 开头，比对表头前必须去掉 BOM；下面两条断言把这一步做成可见的自证
+const sampleHeaderRaw = sampleText.split(CSV_EOL)[0];
+const sampleHeaderAfterBomStrip = sampleText.replace(UTF8_BOM, "").split(CSV_EOL)[0];
+check(
+  "样例 CSV 未去 BOM 时首格与 CSV_HEADERS 不等（证明比对前必须去 BOM）",
+  "带 BOM 首格应为 \\uFEFF企业名…，且 !== CSV_HEADERS.join(\",\")",
+  "带 BOM 首格首字符为 " + ("U+" + sampleHeaderRaw.charCodeAt(0).toString(16).toUpperCase().padStart(4, "0")) + "，末尾为 " + ("U+" + sampleHeaderRaw.slice(-1).charCodeAt(0).toString(16).toUpperCase().padStart(4, "0")) + "，与 CSV_HEADERS 首格" + (sampleHeaderRaw === CSV_HEADERS.join(",") ? "相等" : "不相等"),
+  sampleHeaderRaw.charCodeAt(0) === 0xfeff && sampleHeaderRaw !== CSV_HEADERS.join(",")
+);
+check(
+  "样例 CSV 表头（去除 U+FEFF BOM 后）与 CSV_HEADERS 逐字一致",
+  "去 BOM 后首格与 CSV_HEADERS 两值相同：" + CSV_HEADERS.join(","),
+  "去 BOM 后首格=" + sampleHeaderAfterBomStrip,
+  sampleHeaderAfterBomStrip === CSV_HEADERS.join(",")
+);
 
 check("转译缓存目录是本次运行刷新的（未复用旧产物）", "距今 < 120000 ms", String(Math.round(Date.now() - cacheMtime)) + " ms", cacheFresh);
 check("公式注入防护", "'=SUM(A1:A2)", String(guarded), guarded === "'=SUM(A1:A2)");
