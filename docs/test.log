@@ -29,13 +29,13 @@ The CJS build of Vite's Node API is deprecated. See https://vite.dev/guide/troub
  ✓ src/mocks/leases-expiring.test.ts > mock 数据 > 包含 3 天内已提醒的行（提醒冷却用例）
  ✓ src/mocks/leases-expiring.test.ts > mock 数据 > cloneMockLeases 返回副本，行对象互不影响
  ✓ src/mocks/leases-expiring.test.ts > mock 数据 > 企业名都带（虚构）标注，工位数为正整数
- ✓ src/pages/sales/leases/expiring/index.test.tsx > AC1 剩余天数 7 / 8 / 16 天分别显示红 / 橙 / 默认色 > 三行分别带 due-days--red / due-days--orange / due-days--default 391ms
+ ✓ src/pages/sales/leases/expiring/index.test.tsx > AC1 剩余天数 7 / 8 / 16 天分别显示红 / 橙 / 默认色 > 三行分别带 due-days--red / due-days--orange / due-days--default 447ms
  ✓ src/pages/sales/leases/expiring/index.test.tsx > AC1 剩余天数 7 / 8 / 16 天分别显示红 / 橙 / 默认色 > 边界：已过期与今天到期都按红色
  ✓ src/pages/sales/leases/expiring/index.test.tsx > AC2 3 天内已提醒 -> 按钮禁用并显示下次可提醒日期 > 冷却中的行按钮 disabled，Tooltip 文案含下次可提醒日期；超出 3 天的行可点
  ✓ src/pages/sales/leases/expiring/index.test.tsx > AC2 3 天内已提醒 -> 按钮禁用并显示下次可提醒日期 > 点击提醒：调用接口成功后立即更新最近提醒时间并进入冷却
  ✓ src/pages/sales/leases/expiring/index.test.tsx > AC2 3 天内已提醒 -> 按钮禁用并显示下次可提醒日期 > 接口返回 429：显示同样的「可于 … 再次提醒」提示并禁用按钮
  ✓ src/pages/sales/leases/expiring/index.test.tsx > AC2 3 天内已提醒 -> 按钮禁用并显示下次可提醒日期 > mock 适配层：冷却期内再次提醒返回 429
- ✓ src/pages/sales/leases/expiring/index.test.tsx > AC3 导出 CSV：BOM、中文表头、行数等于筛选结果数 > 导出内容以 EF BB BF 开头、中文表头、行数 = 筛选结果数
+ ✓ src/pages/sales/leases/expiring/index.test.tsx > AC3 导出 CSV：BOM、中文表头、行数等于筛选结果数 > 导出内容以 EF BB BF 开头、中文表头、行数 = 筛选结果数 306ms
  ✓ src/pages/sales/leases/expiring/index.test.tsx > AC3 导出 CSV：BOM、中文表头、行数等于筛选结果数 > 先按会所筛选再导出：行数等于筛选结果数，文件名含会所代号
  ✓ src/pages/sales/leases/expiring/index.test.tsx > AC4 无数据时显示空状态 > 返回空列表：显示「30 天内没有到期租约」并隐藏表格
  ✓ src/pages/sales/leases/expiring/index.test.tsx > AC4 无数据时显示空状态 > 有数据但筛选无命中：同样显示空状态
@@ -44,6 +44,6 @@ The CJS build of Vite's Node API is deprecated. See https://vite.dev/guide/troub
 
  Test Files  4 passed (4)
       Tests  34 passed (34)
-   Start at  01:43:17
-   Duration  27.54s (transform 6.50s, setup 925ms, collect 17.88s, tests 1.72s, environment 4.00s, prepare 594ms)
+   Start at  02:01:24
+   Duration  22.62s (transform 7.55s, setup 576ms, collect 17.60s, tests 1.85s, environment 2.43s, prepare 375ms)
 TEST_EXIT=0

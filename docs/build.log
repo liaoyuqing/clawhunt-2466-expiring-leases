@@ -20,7 +20,7 @@ dist/assets/tdesign-CE5zY1li.js   686.74 kB │ gzip: 205.48 kB
 - Using dynamic import() to code-split the application
 - Use build.rollupOptions.output.manualChunks to improve chunking: https://rollupjs.org/configuration-options/#output-manualchunks
 - Adjust chunk size limit for this warning via build.chunkSizeWarningLimit.
-✓ built in 35.27s
+✓ built in 27.18s
 BUILD_EXIT=0
 === npm run build:evidence ===
 
@@ -44,5 +44,5 @@ dist-evidence/assets/tdesign-CE5zY1li.js    686.74 kB │ gzip: 205.48 kB
 - Using dynamic import() to code-split the application
 - Use build.rollupOptions.output.manualChunks to improve chunking: https://rollupjs.org/configuration-options/#output-manualchunks
 - Adjust chunk size limit for this warning via build.chunkSizeWarningLimit.
-✓ built in 29.07s
+✓ built in 31.23s
 EVIDENCE_BUILD_EXIT=0

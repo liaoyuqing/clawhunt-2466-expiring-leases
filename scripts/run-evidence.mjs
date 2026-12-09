@@ -1,4 +1,4 @@
-#!/usr/bin/env node
+﻿#!/usr/bin/env node
 /**
  * 证据生成：起本地静态服务 -> Playwright 截取真实页面 -> 落盘截图、样例 CSV、机器可读日志与 Excel 解析校验。
  * 全部结果来自本机真实执行，失败即非零退出。
@@ -54,7 +54,7 @@ function startServer() {
     }
   });
   // 只绑定本机回环地址，供无头浏览器访问
-  return new Promise((ok) => server.listen(PORT, "localhost", () => ok(server)));
+  return new Promise((ok) => server.listen(PORT, "127.0.0.1", () => ok(server)));
 }
 
 async function main() {
@@ -69,7 +69,7 @@ async function main() {
   }
 
   const server = await startServer();
-  const baseUrl = `http://localhost:${PORT}`;
+  const baseUrl = `http://127.0.0.1:${PORT}`;
   const browser = await chromium.launch();
   const shots = [];
 
