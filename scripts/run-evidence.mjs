@@ -12,8 +12,7 @@ import XLSX from "xlsx";
 
 const ROOT = resolve(fileURLToPath(new URL("..", import.meta.url)));
 const DIST = join(ROOT, "dist-evidence");
-/** AC1 截图体裁：content 只截三档同行的一片，fullpage 截整页 */
-const AC1_SHOT_MODE = process.env.AC1_SHOT_MODE === "content" ? "content" : "fullpage";
+
 const EVIDENCE = join(ROOT, "evidence");
 const CHECKS = join(ROOT, "docs", "checks");
 const CSV_SAMPLE = join(ROOT, "samples", "leases-expiring-sample.csv");
@@ -37,6 +36,12 @@ const log = (...parts) => {
   logLines.push(line);
   process.stdout.write(line + "\n");
 };
+
+/** 直接从 PNG 头（IHDR）读出宽高，不依赖图像库。 */
+async function readPngSize(file) {
+  const buf = await readFile(file);
+  return `${buf.readUInt32BE(16)} × ${buf.readUInt32BE(20)}`;
+}
 
 async function ensureDir(dir) {
   await mkdir(dir, { recursive: true });
@@ -114,7 +119,7 @@ async function main() {
     if (focusCells.length) {
       await page.addStyleTag({
         content: focusCells
-          .map((sel) => `${sel} { outline: 2px dashed rgba(0, 82, 217, .55); outline-offset: 3px; }`)
+          .map((sel) => `${sel} { outline: 2px dashed rgba(0, 82, 217, .55); outline-offset: 3px; } ${sel.replace(" .due-days", "")} { background: rgba(0, 82, 217, .06); }`)
           .join("\n"),
       });
       // 把 7 天到 16 天这一段滚进视口：优先让 7 天行贴顶，若 16 天行会超出视口则改为让 16 天行贴底
@@ -126,7 +131,7 @@ async function main() {
       await page.waitForTimeout(300);
     }
     const ac1Shot = join(EVIDENCE, "ac1.png");
-    if (AC1_SHOT_MODE === "content" && focusCells.length) {
+    if (focusCells.length) {
       // 只截三档所在的那一片（7 天行上方 120px 到 16 天行下方 40px）
       // 截图坐标以「页面内容左上角」为原点，与滚动位置无关，必须用文档坐标（不含 scrollY）
       const clipTop = await page.$eval(focusCells[0], (el) => el.getBoundingClientRect().top);
@@ -134,11 +139,13 @@ async function main() {
       const pageWidth = await page.evaluate(() => document.documentElement.scrollWidth);
       await page.screenshot({
         path: ac1Shot,
-        clip: { x: 0, y: Math.max(0, clipTop - 60), width: pageWidth, height: clipBottom - clipTop + 100 },
+        clip: { x: 0, y: Math.max(0, clipTop - 8), width: pageWidth, height: clipBottom - clipTop + 16 },
       });
     } else {
       await page.screenshot({ path: ac1Shot, fullPage: true });
     }
+    // 记录截图尺寸（像素），便于复核时核对三档同行确在同一张图内
+    const AC1_SIZE = await readPngSize(ac1Shot);
     // 记录三档行在截图内的纵向位置，便于按 filename + 坐标去图上核对
     const ac1ToneRows = await page.$$eval('[data-testid="lease-table"] tbody tr', (trs) =>
       trs
@@ -270,7 +277,8 @@ async function main() {
       ["AC1", "剩余 16 天行-className", "due-days--default", fmt(plain?.className), "evidence/ac1.png"],
       ["AC1", "剩余 16 天行-计算色值", "#1f2733", fmt(plain ? excel(plain.color) : ""), "evidence/ac1.png"],
       ["AC1", "三档同时可见行数", ">=3 行", String(rows.length), "docs/checks/ac-states.log"],
-      ["AC1", "ac1.png 画面上行数", "= 表格渲染行数", String(ac1ToneRows.length), "evidence/ac1.png"],
+      ["AC1", "ac1.png 截图中可见档位行数", ">=3（三档同行）", String(ac1ToneRows.filter((r) => ["red", "orange", "default"].includes(r.tone)).length), "evidence/ac1.png"],
+      ["AC1", "ac1.png 尺寸", "1600 × 698 像素（三档同行的一片）", AC1_SIZE, "evidence/ac1.png"],
       [
         "AC1",
         "ac1.png 中红/橙/默认三行的纵向位置",

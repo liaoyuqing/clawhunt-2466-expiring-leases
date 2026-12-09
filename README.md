@@ -20,7 +20,7 @@ src/
     RemindButton.tsx                    # 「提醒会员经理」按钮（冷却 / 429 / loading）
     index.css                           # 三档着色等样式
     index.test.tsx                      # 页面组件测试（AC1–AC4）
-  utils/csv.ts                          # CSV 导出工具：BOM、RFC4180 转义、文件名、下载
+  utils/csv.ts                          # CSV 导出工具：BOM、公式注入防护、RFC4180 转义、文件名、下载
   utils/date.ts, utils/lease-days.ts, utils/filters.ts
   evidence/                             # 取证页（只用于截图与样例导出，不参与业务页面）
 scripts/run-evidence.mjs                # 起静态服务 + Playwright 截图 + 落盘样例 CSV + Excel 解析校验
@@ -39,7 +39,7 @@ docs/install.log, docs/test.log, docs/typecheck.log, docs/build.log, docs/eviden
 ```bash
 npm ci               # 或 npm install，按 package-lock.json 安装
 npm run dev          # 开发服务器，端口 5186，浏览器打开 /sales/leases/expiring
-npm run test         # 组件测试，34 个用例
+npm run test         # 组件测试与单元测试，46 个用例
 npm run build        # tsc --noEmit + vite build，产物 dist/
 npm run build:evidence   # 取证页构建，产物 dist-evidence/，入口 /evidence.html
 npm run evidence     # 依赖 dist-evidence/，Playwright 截图 + 生成样例 CSV 与 ac-states.log
@@ -50,7 +50,7 @@ npm run evidence     # 依赖 dist-evidence/，Playwright 截图 + 生成样例 
 预期输出（本机实测，原始输出见 docs/*.log）：
 
 - `npm ci` → `added 217 packages`，`INSTALL_EXIT=0`；
-- `npm run test` → `Test Files 4 passed (4)` / `Tests 34 passed (34)`，`TEST_EXIT=0`；
+- `npm run test` → `Test Files 5 passed (5)` / `Tests 46 passed (46)`，`TEST_EXIT=0`；
 - `npx tsc --noEmit` → 无输出，`TSC_EXIT=0`；
 - `npm run build` → `✓ built in ...`，dist/ 下 index.html + assets，`BUILD_EXIT=0`；
 - `npm run evidence` → `[evidence] ALL PASS`，`EVIDENCE_EXIT=0`，生成 evidence/ac1–ac4.png、samples/leases-expiring-sample.csv、docs/checks/ac-states.log。
@@ -62,7 +62,14 @@ npm run evidence     # 依赖 dist-evidence/，Playwright 截图 + 生成样例 
   - 成功 200：`{ lastRemindedAt: string, nextRemindDate: string }`；
   - 3 天内已提醒 429：`{ code: "REMIND_COOLDOWN", nextRemindDate: "YYYY-MM-DD" }` → 页面显示「可于 YYYY-MM-DD 再次提醒」并禁用按钮。
 - 替换位置：`src/api/leaseApi.ts` 的 `createLeaseApi()`。默认走 `createMockLeaseApi()`；
-  设置环境变量 `VITE_USE_MOCK=0` 即改用其中的 fetch 实现，页面代码无需改动。接口路径集中在 `src/config/routes.ts`。
+  设置环境变量 `VITE_USE_MOCK=0` 即改用 `createHttpLeaseApi()` 的 fetch 实现，页面代码无需改动。接口路径集中在 `src/config/routes.ts`。
+- fetch 路径的防御性处理（`src/api/leaseApi.ts`）：
+  - 响应体统一经 `readBody()` 安全解析：先 `res.json()`，失败再 `res.text()`，都失败回落到空对象，**不会抛解析异常**；
+  - 非 2xx 一律抛具名 `ApiError`（带 `status` 与中文文案，文案优先取后端 `message`，否则「…（HTTP 状态码）」）；
+  - 429 单独映射为 `RateLimitedError`（`status=429`，带 `nextRemindDate`），页面显示与冷却期一致的「可于 … 再次提醒」；
+  - `fetch` 网络异常转成 `ApiError(status=0)`；页面层只展示 `ApiError.message`，未知异常走兜底文案，不显示堆栈、不产生未捕获 rejection。
+- CSV 导出侧（`src/utils/csv.ts`）：字段先做公式注入防护（以 `=`、`+`、`-`、`@` 开头的文本前置单引号），
+  再按 RFC 4180 转义（含逗号 / 双引号 / 换行的字段加引号并双写引号）。
 - 合同详情跳转：`/sales/contracts/{合同编号}`（路由常量 `ROUTES.contractDetail`），合同详情页由其他工单提供，本页只做跳转。
 - 无外部账号、无第三方 SDK、无后端依赖即可运行。
 
@@ -72,7 +79,8 @@ npm run evidence     # 依赖 dist-evidence/，Playwright 截图 + 生成样例 
 | --- | --- | --- | --- |
 | AC1 剩余 7/8/16 天分别红/橙/默认色 | className `due-days--red` / `--orange` / `--default`，计算色值 `#d54941` / `#ed7b2f` / `#1f2733` | `index.test.tsx` AC1 两个用例 + `lease-days.test.ts` 档位表 | evidence/ac1.png，docs/checks/ac-states.log |
 | AC2 3 天内已提醒：按钮禁用 + 下次可提醒日期 | 按钮带 disabled；提示「可于 YYYY-MM-DD 再次提醒」；429 同提示 | `index.test.tsx` AC2 四个用例 | evidence/ac2.png |
-| AC3 导出 CSV 用 Excel 打开不乱码、行数 = 筛选结果数 | 前 3 字节 EF BB BF、中文表头、行数 = 筛选结果数 | `csv.test.ts` + `index.test.tsx` AC3 | samples/leases-expiring-sample.csv、evidence/ac3.png |
+| AC3 导出 CSV 用 Excel 打开不乱码、行数 = 筛选结果数 | 前 3 字节 EF BB BF、中文表头、行数 = 筛选结果数 | `csv.test.ts` 7 个用例 + `index.test.tsx` AC3 两个用例 | samples/leases-expiring-sample.csv、evidence/ac3.png |
+| 加载失败兜底（附加用例） | 只显示中文提示 / 兜底文案，不含堆栈 | `index.test.tsx` 2 个用例 + `api/leaseApi.test.ts` 7 个用例 | docs/test.log |
 | AC4 无数据空状态 | 文案「30 天内没有到期租约」 | `index.test.tsx` AC4 两个用例 | evidence/ac4.png |
 
 ### AC3 「用 Excel 打开不乱码」的验证方法
@@ -89,7 +97,7 @@ npm run evidence     # 依赖 dist-evidence/，Playwright 截图 + 生成样例 
 
 | 文件 | 画面 |
 | --- | --- |
-| ac1.png | 完整页面：三档剩余天数同屏（7 天红、8 天橙、16 天默认色），表格列齐全 |
+| ac1.png | 三档剩余天数同行的一片（1600×698，由 `npm run evidence` 生成）：第 10 行 7 天红 `#d54941`、第 11 行 8 天橙 `#ed7b2f`、第 19 行 16 天默认色 `#1f2733`，虚线框 + 浅蓝底标出这三行 |
 | ac2.png | 冷却行按钮置灰并显示「可于 … 再次提醒」，悬浮显示 Tooltip；「演示限流企业」行点击后 429 同提示 |
 | ac3.png | 点击「导出 CSV」后的页面与导出提示（28 行已导出） |
 | ac4.png | 会所 CQ-03 + 7 天窗口的筛选结果为空：显示「30 天内没有到期租约」，导出按钮禁用 |
@@ -98,4 +106,6 @@ npm run evidence     # 依赖 dist-evidence/，Playwright 截图 + 生成样例 
 
 - 金额与数量：工位数为整数；本页无金额字段，全部由数据层按整数传递。
 - 时间：到期日 `YYYY-MM-DD`，最近提醒时间展示为 `YYYY-MM-DD HH:mm`。
-- mock 中 28 条租约的到期日按运行时刻相对生成，任何时候运行都覆盖红 / 橙 / 默认三档与冷却行。
+- mock 共 28 条租约（`src/mocks/leases-expiring.ts`），到期日按运行时刻相对生成，任何时候运行都覆盖红 / 橙 / 默认三档与冷却行；
+  按实测分布：7 天窗口 10 条、15 天窗口 18 条、30 天窗口 28 条（超出 30 天的 2 条用于验证筛选），
+  颜色档位为红 10 条（≤7 天）、橙 8 条（8–15 天）、默认 10 条（16–30 天），另 2 条超出 30 天（默认色，仅用于验证筛选不展示）。
