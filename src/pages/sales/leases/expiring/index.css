@@ -1,0 +1,221 @@
+.expiring-page {
+  padding: 20px 24px 32px;
+  background: #fff;
+  color: #1f2733;
+  font-family: "PingFang SC", "Microsoft YaHei", system-ui, sans-serif;
+}
+
+.page-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 16px;
+  margin-bottom: 16px;
+}
+
+.page-title {
+  margin: 0 0 4px;
+  font-size: 20px;
+  font-weight: 600;
+}
+
+.page-sub {
+  margin: 0;
+  font-size: 13px;
+  color: #8a93a0;
+}
+
+.filters {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px 20px;
+  align-items: center;
+  padding: 14px 16px;
+  border: 1px solid #e7e9ec;
+  border-radius: 8px;
+  background: #fafbfc;
+  margin-bottom: 12px;
+}
+
+.filters__item {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.filters__item .t-select,
+.filters__item .t-input {
+  width: 180px;
+}
+
+.filters__item--wide .t-input {
+  width: 240px;
+}
+
+.filters__label {
+  font-size: 13px;
+  color: #5b6472;
+  white-space: nowrap;
+}
+
+.result-bar {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin: 6px 0 10px;
+  font-size: 13px;
+  color: #5b6472;
+}
+
+.legend {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.legend__dot {
+  display: inline-block;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  margin-left: 10px;
+}
+
+.legend__dot--red {
+  background: #d54941;
+}
+
+.legend__dot--orange {
+  background: #ed7b2f;
+}
+
+.legend__dot--default {
+  background: #0052d9;
+}
+
+/* AC1：剩余天数三档着色（<=7 红、8-15 橙、16-30 默认色） */
+.due-days {
+  display: inline-block;
+  white-space: nowrap;
+  font-weight: 600;
+}
+
+.due-days--red {
+  color: #d54941;
+  background: #fff0ed;
+  border: 1px solid #f7c3bc;
+  border-radius: 4px;
+  padding: 1px 8px;
+  font-weight: 700;
+}
+
+.due-days--orange {
+  color: #ed7b2f;
+  background: #fff6ec;
+  border: 1px solid #f9d3ac;
+  border-radius: 4px;
+  padding: 1px 8px;
+  font-weight: 700;
+}
+
+.due-days--default {
+  color: #1f2733;
+  padding: 1px 8px;
+}
+
+.unit-site {
+  display: inline-block;
+  padding: 0 6px;
+  margin-right: 6px;
+  border-radius: 4px;
+  background: #eef3ff;
+  color: #0052d9;
+  font-size: 12px;
+}
+
+.unit-floor {
+  margin-left: 6px;
+  color: #8a93a0;
+  font-size: 12px;
+}
+
+.contract-link {
+  color: #0052d9;
+  text-decoration: none;
+}
+
+.contract-link:hover {
+  text-decoration: underline;
+}
+
+.manager-tag {
+  margin-left: 6px;
+}
+
+.remind-cell {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  align-items: flex-start;
+}
+
+.remind-cell__actions {
+  display: inline-flex;
+}
+
+.remind-cell__wrap {
+  display: inline-flex;
+}
+
+.remind-cell__time {
+  font-size: 12px;
+  color: #8a93a0;
+}
+
+.remind-cell__hint {
+  font-size: 12px;
+  color: #ed7b2f;
+}
+
+.remind-cell__error {
+  font-size: 12px;
+  color: #d54941;
+}
+
+.empty-state {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 72px 0;
+  border: 1px dashed #dfe2e7;
+  border-radius: 8px;
+  background: #fafbfc;
+}
+
+.empty-state__icon {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.empty-state__text {
+  margin: 12px 0 0;
+  font-size: 15px;
+  color: #5b6472;
+}
+
+.error-bar {
+  margin-bottom: 12px;
+  padding: 8px 12px;
+  border-radius: 6px;
+  background: #fff0ed;
+  color: #d54941;
+  font-size: 13px;
+}
+
+.pager {
+  display: flex;
+  justify-content: flex-end;
+  margin-top: 12px;
+}
