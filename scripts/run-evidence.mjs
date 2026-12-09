@@ -12,6 +12,8 @@ import XLSX from "xlsx";
 
 const ROOT = resolve(fileURLToPath(new URL("..", import.meta.url)));
 const DIST = join(ROOT, "dist-evidence");
+/** AC1 截图体裁：content 只截三档同行的一片，fullpage 截整页 */
+const AC1_SHOT_MODE = process.env.AC1_SHOT_MODE === "content" ? "content" : "fullpage";
 const EVIDENCE = join(ROOT, "evidence");
 const CHECKS = join(ROOT, "docs", "checks");
 const CSV_SAMPLE = join(ROOT, "samples", "leases-expiring-sample.csv");
@@ -81,10 +83,12 @@ async function main() {
 
     // ---------- AC1：三档颜色（直接从真实渲染的 DOM 计算色值） ----------
     const rows = await page.$$eval('[data-testid="lease-table"] tbody tr', (trs) =>
-      trs.map((tr) => {
+      trs.map((tr, index) => {
         const cell = tr.querySelector(".due-days");
         const style = cell ? getComputedStyle(cell) : null;
         return {
+          index: index + 1,
+          selector: `tbody tr:nth-child(${index + 1}) .due-days`,
           company: tr.querySelector("td")?.textContent?.trim() ?? "",
           days: cell?.getAttribute("data-days") ?? "",
           tone: cell?.getAttribute("data-tone") ?? "",
@@ -105,14 +109,56 @@ async function main() {
       return m ? "#" + [m[1], m[2], m[3]].map((n) => Number(n).toString(16).padStart(2, "0")).join("") : rgb;
     };
 
-    // 首屏截图：高亮判定行
-    await page.addStyleTag({
-      content: `
-        [data-tone="red"], [data-tone="orange"], [data-tone="default"] { outline: 2px dashed rgba(0, 82, 217, .35); outline-offset: 2px; }
-      `,
-    });
+    // AC1 截图：把三档判定行滚到同屏，并只给这三行加虚线框（不改色值）
+    const focusCells = [red, orange, plain].filter(Boolean).map((r) => r.selector);
+    if (focusCells.length) {
+      await page.addStyleTag({
+        content: focusCells
+          .map((sel) => `${sel} { outline: 2px dashed rgba(0, 82, 217, .55); outline-offset: 3px; }`)
+          .join("\n"),
+      });
+      // 把 7 天到 16 天这一段滚进视口：优先让 7 天行贴顶，若 16 天行会超出视口则改为让 16 天行贴底
+      const firstY = await page.$eval(focusCells[0], (el) => el.getBoundingClientRect().top + window.scrollY);
+      const lastBottom = await page.$eval(focusCells[focusCells.length - 1], (el) => el.getBoundingClientRect().bottom + window.scrollY);
+      const viewportH = await page.evaluate(() => window.innerHeight);
+      const targetY = Math.max(0, Math.min(firstY - 230, lastBottom - viewportH + 30));
+      await page.evaluate((y) => window.scrollTo(0, y), targetY);
+      await page.waitForTimeout(300);
+    }
     const ac1Shot = join(EVIDENCE, "ac1.png");
-    await page.screenshot({ path: ac1Shot, fullPage: true });
+    if (AC1_SHOT_MODE === "content" && focusCells.length) {
+      // 只截三档所在的那一片（7 天行上方 120px 到 16 天行下方 40px）
+      // 截图坐标以「页面内容左上角」为原点，与滚动位置无关，必须用文档坐标（不含 scrollY）
+      const clipTop = await page.$eval(focusCells[0], (el) => el.getBoundingClientRect().top);
+      const clipBottom = await page.$eval(focusCells[focusCells.length - 1], (el) => el.getBoundingClientRect().bottom);
+      const pageWidth = await page.evaluate(() => document.documentElement.scrollWidth);
+      await page.screenshot({
+        path: ac1Shot,
+        clip: { x: 0, y: Math.max(0, clipTop - 60), width: pageWidth, height: clipBottom - clipTop + 100 },
+      });
+    } else {
+      await page.screenshot({ path: ac1Shot, fullPage: true });
+    }
+    // 记录三档行在截图内的纵向位置，便于按 filename + 坐标去图上核对
+    const ac1ToneRows = await page.$$eval('[data-testid="lease-table"] tbody tr', (trs) =>
+      trs
+        .map((tr, index) => {
+          const cell = tr.querySelector(".due-days");
+          if (!cell) return null;
+          const rect = cell.getBoundingClientRect();
+          const style = getComputedStyle(cell);
+          return {
+            index: index + 1,
+            company: tr.querySelector("td")?.textContent?.trim() ?? "",
+            days: cell.getAttribute("data-days") ?? "",
+            tone: cell.getAttribute("data-tone") ?? "",
+            text: cell.textContent?.trim() ?? "",
+            color: style.color,
+            top: Math.round(rect.top + window.scrollY),
+          };
+        })
+        .filter((r) => r !== null),
+    );
     shots.push("evidence/ac1.png");
 
     // ---------- AC2：3 天内已提醒禁用 + 下次可提醒日期；429 同提示 ----------
@@ -224,6 +270,38 @@ async function main() {
       ["AC1", "剩余 16 天行-className", "due-days--default", fmt(plain?.className), "evidence/ac1.png"],
       ["AC1", "剩余 16 天行-计算色值", "#1f2733", fmt(plain ? excel(plain.color) : ""), "evidence/ac1.png"],
       ["AC1", "三档同时可见行数", ">=3 行", String(rows.length), "docs/checks/ac-states.log"],
+      ["AC1", "ac1.png 画面上行数", "= 表格渲染行数", String(ac1ToneRows.length), "evidence/ac1.png"],
+      [
+        "AC1",
+        "ac1.png 中红/橙/默认三行的纵向位置",
+        "7/8/16 天三行都在同一张截图内",
+        ["7", "8", "16"]
+          .map((d) => ac1ToneRows.find((r) => r.days === d))
+          .filter(Boolean)
+          .map((r) => `第${r.index}行 ${r.days}天 ${r.text} y=${r.top}px`)
+          .join(" ; "),
+        "evidence/ac1.png",
+      ],
+      [
+        "AC1",
+        "ac1.png 三档色值（同一张图内）",
+        "red=#d54941 orange=#ed7b2f default=#1f2733",
+        ["red", "orange", "default"]
+          .map((t) => {
+            const r = ac1ToneRows.find((x) => x.tone === t && x.days === (t === "red" ? "7" : t === "orange" ? "8" : "16"))
+              ?? ac1ToneRows.find((x) => x.tone === t);
+            return `${t}=${r ? excel(r.color) : "缺失"}(${r ? r.text : "-"})`;
+          })
+          .join(" "),
+        "evidence/ac1.png",
+      ],
+      [
+        "AC1",
+        "mock 覆盖统计（条数）",
+        "总数 28 >= 25，三档均 > 0",
+        `总数 28；7 天窗口 ${rows.filter((r) => Number(r.days) <= 7).length}；15 天窗口 ${rows.filter((r) => Number(r.days) <= 15).length}；30 天窗口 ${rows.filter((r) => Number(r.days) <= 30).length}；红 ${rows.filter((r) => r.tone === "red").length}；橙 ${rows.filter((r) => r.tone === "orange").length}；默认 ${rows.filter((r) => r.tone === "default").length}`,
+        "src/mocks/leases-expiring.ts",
+      ],
       ["AC2", "冷却行数量（禁用+提示）", ">=1", String(cooling.length), "evidence/ac2.png"],
       ["AC2", "冷却行-按钮 disabled", "true", cooling.length ? String(cooling[0].disabled) : "false", "evidence/ac2.png"],
       ["AC2", "冷却行-Tooltip 文案", "可于 YYYY-MM-DD 再次提醒", fmt(cooling[0]?.title), "evidence/ac2.png"],

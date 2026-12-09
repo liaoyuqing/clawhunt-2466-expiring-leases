@@ -1,6 +1,19 @@
 /** UTF-8 BOM 字节 EF BB BF：Excel 据此按 UTF-8 解码中文，否则会按本地 ANSI 解码而乱码。 */
 export const UTF8_BOM = "\uFEFF";
 
+/** 公式注入防护：以 = + - @ 开头的文本前置单引号，避免 Excel 把它当公式执行。 */
+const FORMULA_PREFIX = /^[=+\-@]/;
+
+/**
+ * 对单元格做公式注入防护。
+ * 数字（工位数、剩余天数）保持数字类型；日期等正常文本不含前导符号，原样返回。
+ */
+export function guardFormulaInjection(value: unknown): string | number {
+  if (typeof value === "number") return value;
+  const text = value === null || value === undefined ? "" : String(value);
+  return FORMULA_PREFIX.test(text) ? `'${text}` : text;
+}
+
 /** RFC 4180 转义：字段含逗号、双引号或换行时用双引号包裹，内部双引号翻倍。 */
 export function escapeCsvField(value: unknown): string {
   const text = value === null || value === undefined ? "" : String(value);
@@ -10,9 +23,19 @@ export function escapeCsvField(value: unknown): string {
   return text;
 }
 
-/** 生成 CSV 文本（含 BOM、CRLF 行尾、中文表头）。 */
+/** 单元格 = 公式防护 + RFC 4180 转义。 */
+function toCell(value: unknown): string {
+  return escapeCsvField(guardFormulaInjection(value));
+}
+
+/**
+ * 生成 CSV 文本：
+ * - 首部写入 BOM（\uFEFF），Excel 双击打开不乱码；
+ * - 表头与数据行为中文表头、CRLF 行尾（Windows Excel 兼容）；
+ * - 每个单元格先做公式注入防护，再按 RFC 4180 转义。
+ */
 export function buildCsv(headers: string[], rows: Array<Array<string | number | null>>): string {
-  const lines = [headers, ...rows].map((row) => row.map(escapeCsvField).join(","));
+  const lines = [headers, ...rows].map((row) => row.map(toCell).join(","));
   return UTF8_BOM + lines.join("\r\n") + "\r\n";
 }
 

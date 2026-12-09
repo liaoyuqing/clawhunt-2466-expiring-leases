@@ -1,10 +1,10 @@
 import { render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { RateLimitedError, createMockLeaseApi, type LeaseApi } from "../../../../api/leaseApi";
+import { ApiError, RateLimitedError, createMockLeaseApi, type LeaseApi } from "../../../../api/leaseApi";
 import type { LeaseRow } from "../../../../types/lease";
 import { UTF8_BOM } from "../../../../utils/csv";
-import { ExpiringLeasesPage, EMPTY_TEXT } from "./index";
+import { ExpiringLeasesPage, EMPTY_TEXT, UNKNOWN_LOAD_ERROR } from "./index";
 
 const NOW = new Date("2026-12-09T10:00:00+08:00");
 
@@ -224,6 +224,34 @@ describe("AC4 无数据时显示空状态", () => {
     await user.type(keyword, "不存在的企业");
     await waitFor(() => expect(screen.getByTestId("empty-state")).toHaveTextContent(EMPTY_TEXT));
     expect(screen.queryByTestId("lease-table")).toBeNull();
+  });
+});
+
+describe("加载失败：页面只显示中文提示，不暴露堆栈", () => {
+  it("列表接口抛 ApiError 时显示其文案", async () => {
+    const api: LeaseApi = {
+      listExpiringLeases: async () => {
+        throw new ApiError(500, "租约列表加载失败（HTTP 500）");
+      },
+      remindMemberManager: async () => ({ lastRemindedAt: "", nextRemindDate: null }),
+    };
+    render(<ExpiringLeasesPage api={api} now={NOW} download={() => undefined} navigate={() => undefined} />);
+    const alert = await screen.findByRole("alert", {}, { timeout: 3000 });
+    expect(alert).toHaveTextContent("租约列表加载失败（HTTP 500）");
+    expect(alert.textContent).not.toMatch(/at \w+/);
+  });
+
+  it("未知异常（非 ApiError）走兜底文案", async () => {
+    const api: LeaseApi = {
+      listExpiringLeases: async () => {
+        throw new TypeError("Cannot read properties of undefined");
+      },
+      remindMemberManager: async () => ({ lastRemindedAt: "", nextRemindDate: null }),
+    };
+    render(<ExpiringLeasesPage api={api} now={NOW} download={() => undefined} navigate={() => undefined} />);
+    const alert = await screen.findByRole("alert", {}, { timeout: 3000 });
+    expect(alert).toHaveTextContent(UNKNOWN_LOAD_ERROR);
+    expect(alert.textContent).not.toContain("Cannot read properties");
   });
 });
 

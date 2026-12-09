@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Button, MessagePlugin, Pagination, Table, Tag } from "tdesign-react";
 import type { PrimaryTableCol, TableRowData } from "tdesign-react";
-import { createLeaseApi, type LeaseApi } from "../../../../api/leaseApi";
+import { ApiError, createLeaseApi, type LeaseApi } from "../../../../api/leaseApi";
 import { ROUTES } from "../../../../config/routes";
 import type { LeaseFilters, LeaseRow } from "../../../../types/lease";
 import { buildCsv, buildCsvFileName, countCsvDataRows, downloadTextFile } from "../../../../utils/csv";
@@ -14,6 +14,9 @@ import { RemindButton } from "./RemindButton";
 import "./index.css";
 
 export const EMPTY_TEXT = "30 天内没有到期租约";
+
+/** 加载失败的兜底文案：不把异常堆栈展示给用户。 */
+export const UNKNOWN_LOAD_ERROR = "租约列表加载失败，请稍后重试";
 
 export const TONE_CLASS: Record<DueTone, string> = {
   red: "due-days due-days--red",
@@ -72,7 +75,9 @@ export function ExpiringLeasesPage(props: ExpiringLeasesPageProps) {
         }
       })
       .catch((err: unknown) => {
-        if (alive) setError(err instanceof Error ? err.message : "加载失败");
+        // 具名错误（ApiError，带 status 与中文文案）只展示文案；未知异常统一兜底，不泄漏堆栈
+        if (!alive) return;
+        setError(err instanceof ApiError ? err.message : UNKNOWN_LOAD_ERROR);
       })
       .finally(() => {
         if (alive) setLoading(false);

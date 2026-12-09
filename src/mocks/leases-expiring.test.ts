@@ -17,6 +17,24 @@ describe("mock 数据", () => {
     expect(tones.has("default")).toBe(true);
   });
 
+  it("按 7 / 15 / 30 天窗口统计：三档都非空，30 天窗口多于 25 条", () => {
+    const now = new Date();
+    const days = rows.map((r) => remainingDays(r.leaseEndDate, now));
+    const inWindow = (w: number) => days.filter((d) => d <= w).length;
+    const red = days.filter((d) => dueTone(d) === "red").length;
+    const orange = days.filter((d) => dueTone(d) === "orange").length;
+    const plain = days.filter((d) => dueTone(d) === "default" && d <= 30).length;
+    expect(red).toBeGreaterThan(0);
+    expect(orange).toBeGreaterThan(0);
+    expect(plain).toBeGreaterThan(0);
+    expect(inWindow(7)).toBeGreaterThan(0);
+    expect(inWindow(15)).toBeGreaterThan(inWindow(7));
+    expect(inWindow(30)).toBeGreaterThanOrEqual(25);
+    // 默认档可能含已过期以外、16-30 天之外的行；三档合计 = 30 天窗口行数 + 默认档中超出 30 天的行
+    const defaultBeyond = days.filter((d) => dueTone(d) === "default" && d > 30).length;
+    expect(red + orange + plain + defaultBeyond).toBe(rows.length);
+  });
+
   it("包含 3 天内已提醒的行（提醒冷却用例）", () => {
     const now = Date.now();
     const cooling = rows.filter((r) => r.lastRemindedAt && now - new Date(r.lastRemindedAt).getTime() < 3 * 24 * 3600 * 1000);

@@ -1,5 +1,12 @@
 import { describe, expect, it } from "vitest";
-import { buildCsv, buildCsvFileName, countCsvDataRows, escapeCsvField, UTF8_BOM } from "../utils/csv";
+import {
+  buildCsv,
+  buildCsvFileName,
+  countCsvDataRows,
+  escapeCsvField,
+  guardFormulaInjection,
+  UTF8_BOM,
+} from "../utils/csv";
 
 describe("CSV 导出工具（AC3）", () => {
   it("UTF8_BOM 就是字节 EF BB BF", () => {
@@ -27,6 +34,24 @@ describe("CSV 导出工具（AC3）", () => {
     expect(escapeCsvField('说"好"')).toBe('"说""好"""');
     expect(escapeCsvField("第一行\n第二行")).toBe('"第一行\n第二行"');
     expect(escapeCsvField(null)).toBe("");
+  });
+
+  it("公式注入防护：以 = + - @ 开头的单元格前置单引号", () => {
+    expect(guardFormulaInjection("=1+1")).toBe("'=1+1");
+    expect(guardFormulaInjection("+86-10-0000")).toBe("'+86-10-0000");
+    expect(guardFormulaInjection("-5")).toBe("'-5");
+    expect(guardFormulaInjection("@SUM(A1)")).toBe("'@SUM(A1)");
+    expect(guardFormulaInjection("青禾数字科技(虚构)")).toBe("青禾数字科技(虚构)");
+    // 正常数字与日期不改变
+    expect(guardFormulaInjection(6)).toBe(6);
+    expect(guardFormulaInjection("2026-12-16")).toBe("2026-12-16");
+  });
+
+  it("buildCsv 组合防护：公式前缀被中和，逗号字段仍按 RFC 4180 加引号", () => {
+    const text = buildCsv(["企业名", "备注"], [["=HYPERLINK(\"(虚构)\")", "甲,乙"]]);
+    const line = text.replace(UTF8_BOM, "").split("\r\n")[1];
+    expect(line.startsWith('"\'=HYPERLINK(""(虚构)"")",')).toBe(true);
+    expect(line).toContain('"甲,乙"');
   });
 
   it("文件名包含会所代号与导出日期", () => {
