@@ -5,6 +5,7 @@ import { ApiError, createLeaseApi, type LeaseApi } from "../../../../api/leaseAp
 import { ROUTES } from "../../../../config/routes";
 import type { ExpiryWindow, LeaseFilters, LeaseRow } from "../../../../types/lease";
 import { buildCsv, buildCsvFileName, countCsvDataRows, downloadTextFile } from "../../../../utils/csv";
+import { CSV_HEADERS, toCsvRows } from "../../../../utils/export-csv";
 import { formatDate } from "../../../../utils/date";
 import { DEFAULT_FILTERS, filterLeases, windowLabel } from "../../../../utils/filters";
 import { dueTone, getRemindState, remainingDays } from "../../../../utils/lease-days";
@@ -29,18 +30,6 @@ export const TONE_CLASS: Record<DueTone, string> = {
   orange: "due-days due-days--orange",
   default: "due-days due-days--default",
 };
-
-export const CSV_HEADERS = [
-  "企业名",
-  "空间单元",
-  "工位数",
-  "租约到期日",
-  "剩余天数",
-  "合同编号",
-  "原签约顾问",
-  "交接的会员经理",
-  "最近一次提醒时间",
-];
 
 export interface ExpiringLeasesPageProps {
   /** 注入接口实现（测试与截图均可替换）；缺省走 api 适配层 */
@@ -201,18 +190,7 @@ export function ExpiringLeasesPage(props: ExpiringLeasesPageProps) {
   const siteCodeForFile = filters.siteCode ?? "ALL";
   const handleExport = () => {
     const exportDate = formatDate(now);
-    const csvRows = filtered.map((r) => [
-      r.companyName,
-      `${r.siteCode} ${r.unitCode}`,
-      r.seatCount,
-      r.leaseEndDate,
-      remainingDays(r.leaseEndDate, now),
-      r.contractNo,
-      r.originalConsultant,
-      r.memberManager,
-      r.lastRemindedAt ? r.lastRemindedAt.replace("T", " ").slice(0, 16) : "",
-    ]);
-    const text = buildCsv(CSV_HEADERS, csvRows);
+    const text = buildCsv(CSV_HEADERS, toCsvRows(filtered, now));
     const fileName = buildCsvFileName(siteCodeForFile, exportDate);
     download(fileName, text);
     MessagePlugin.success(`已导出 ${countCsvDataRows(text)} 条租约：${fileName}`);

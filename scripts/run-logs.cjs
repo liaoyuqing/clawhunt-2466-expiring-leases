@@ -3,6 +3,7 @@ const cp = require("child_process");
 const jobs = [
   { out: "docs/install.log", title: "=== npm ci ===", cmd: "npm ci", tag: "INSTALL_EXIT" },
   { out: "docs/test.log", title: "=== npm run test ===", cmd: "npm run test", tag: "TEST_EXIT" },
+  { out: "docs/check-csv.log", title: "=== npm run check:csv ===", cmd: "npm run check:csv", tag: "CHECK_CSV_EXIT" },
   { out: "docs/typecheck.log", title: "=== npx tsc --noEmit ===", cmd: "npx tsc --noEmit", tag: "TSC_EXIT" },
   { out: "docs/build.log", title: "=== npm run build ===", cmd: "npm run build", tag: "BUILD_EXIT" },
   { out: "docs/build.log", title: "=== npm run build:evidence ===", cmd: "npm run build:evidence", tag: "EVIDENCE_BUILD_EXIT", append: true },

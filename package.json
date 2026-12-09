@@ -10,7 +10,8 @@
     "preview": "vite preview",
     "test": "vitest run --reporter=verbose 2>&1",
     "evidence": "node scripts/run-evidence.mjs 2>&1",
-    "check": "npm run test && npx tsc --noEmit && npm run build && npm run evidence"
+    "check": "npm run test && npx tsc --noEmit && npm run check:csv && npm run build && npm run evidence",
+    "check:csv": "node scripts/csv-offline-check.mjs"
   },
   "dependencies": {
     "react": "^18.3.1",

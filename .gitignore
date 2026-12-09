@@ -8,3 +8,4 @@ coverage/
 !/docs/**/*.log
 !.gitkeep
 lnk.tmp
+scripts/.cache-csv-offline/
