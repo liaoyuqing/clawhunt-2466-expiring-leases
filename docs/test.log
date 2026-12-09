@@ -29,7 +29,7 @@ The CJS build of Vite's Node API is deprecated. See https://vite.dev/guide/troub
  ✓ src/mocks/leases-expiring.test.ts > mock 数据 > 包含 3 天内已提醒的行（提醒冷却用例）
  ✓ src/mocks/leases-expiring.test.ts > mock 数据 > cloneMockLeases 返回副本，行对象互不影响
  ✓ src/mocks/leases-expiring.test.ts > mock 数据 > 企业名都带（虚构）标注，工位数为正整数
- ✓ src/pages/sales/leases/expiring/index.test.tsx > AC1 剩余天数 7 / 8 / 16 天分别显示红 / 橙 / 默认色 > 三行分别带 due-days--red / due-days--orange / due-days--default 365ms
+ ✓ src/pages/sales/leases/expiring/index.test.tsx > AC1 剩余天数 7 / 8 / 16 天分别显示红 / 橙 / 默认色 > 三行分别带 due-days--red / due-days--orange / due-days--default 391ms
  ✓ src/pages/sales/leases/expiring/index.test.tsx > AC1 剩余天数 7 / 8 / 16 天分别显示红 / 橙 / 默认色 > 边界：已过期与今天到期都按红色
  ✓ src/pages/sales/leases/expiring/index.test.tsx > AC2 3 天内已提醒 -> 按钮禁用并显示下次可提醒日期 > 冷却中的行按钮 disabled，Tooltip 文案含下次可提醒日期；超出 3 天的行可点
  ✓ src/pages/sales/leases/expiring/index.test.tsx > AC2 3 天内已提醒 -> 按钮禁用并显示下次可提醒日期 > 点击提醒：调用接口成功后立即更新最近提醒时间并进入冷却
@@ -44,6 +44,6 @@ The CJS build of Vite's Node API is deprecated. See https://vite.dev/guide/troub
 
  Test Files  4 passed (4)
       Tests  34 passed (34)
-   Start at  01:21:02
-   Duration  65.59s (transform 6.63s, setup 1.05s, collect 23.58s, tests 1.74s, environment 2.97s, prepare 482ms)
+   Start at  01:43:17
+   Duration  27.54s (transform 6.50s, setup 925ms, collect 17.88s, tests 1.72s, environment 4.00s, prepare 594ms)
 TEST_EXIT=0

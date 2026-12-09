@@ -12,7 +12,7 @@ AC1 | 三档同时可见行数 | >=3 行 | 28 | docs/checks/ac-states.log
 AC2 | 冷却行数量（禁用+提示） | >=1 | 2 | evidence/ac2.png
 AC2 | 冷却行-按钮 disabled | true | true | evidence/ac2.png
 AC2 | 冷却行-Tooltip 文案 | 可于 YYYY-MM-DD 再次提醒 | 可于 2026-12-11 再次提醒 | evidence/ac2.png
-AC2 | 冷却行-最近提醒时间 | 非空 | 2026-12-08 01:25 | evidence/ac2.png
+AC2 | 冷却行-最近提醒时间 | 非空 | 2026-12-08 01:45 | evidence/ac2.png
 AC2 | 429 行-按钮 disabled | true | true | evidence/ac2.png
 AC2 | 429 行-提示文案 | 可于 2026-12-11 再次提醒 | 可于 2026-12-11 再次提醒 | evidence/ac2.png
 AC2 | 429 行-最近提醒时间未变更 | 未提醒 | 未提醒 | evidence/ac2.png

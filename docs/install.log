@@ -1,10 +1,10 @@
 === npm ci ===
+npm warn deprecated whatwg-encoding@3.1.1: Use @exodus/bytes instead for a more spec-conformant and faster implementation
 
-added 217 packages in 51s
+added 217 packages in 1m
 
 31 packages are looking for funding
   run `npm fund` for details
-npm warn deprecated whatwg-encoding@3.1.1: Use @exodus/bytes instead for a more spec-conformant and faster implementation
 npm warn install-scripts 1 package has install scripts not yet covered by allowScripts:
 npm warn install-scripts   esbuild@0.21.5 (postinstall: node install.js)
 npm warn install-scripts
