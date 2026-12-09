@@ -5,13 +5,8 @@
 
 The CJS build of Vite's Node API is deprecated. See https://vite.dev/guide/troubleshooting.html#vite-cjs-node-api-deprecated for more details.
 
- RUN  v2.1.9 E:/AI接单/Clawhunt-2/delivery/work/2466/app
+ RUN  v2.1.9 E:/AI接单/tools/_tmp/2466-clean
 
- ✓ src/utils/csv.test.ts > CSV 导出工具（AC3） > UTF8_BOM 就是字节 EF BB BF
- ✓ src/utils/csv.test.ts > CSV 导出工具（AC3） > buildCsv 以 BOM 开头并使用中文表头
- ✓ src/utils/csv.test.ts > CSV 导出工具（AC3） > 数据行数 = 表头之外的记录数
- ✓ src/utils/csv.test.ts > CSV 导出工具（AC3） > RFC 4180 转义：逗号、双引号、换行
- ✓ src/utils/csv.test.ts > CSV 导出工具（AC3） > 文件名包含会所代号与导出日期
  ✓ src/utils/lease-days.test.ts > 剩余天数与着色档位（AC1） > remainingDays 按自然日计算
  ✓ src/utils/lease-days.test.ts > 剩余天数与着色档位（AC1） > 剩余 -3 天 -> red
  ✓ src/utils/lease-days.test.ts > 剩余天数与着色档位（AC1） > 剩余 0 天 -> red
@@ -24,18 +19,23 @@ The CJS build of Vite's Node API is deprecated. See https://vite.dev/guide/troub
  ✓ src/utils/lease-days.test.ts > 提醒冷却（AC2） > 从未提醒：可用
  ✓ src/utils/lease-days.test.ts > 提醒冷却（AC2） > 3 天内已提醒：禁用 + 下次可提醒日期 = 最近提醒 + 3 天
  ✓ src/utils/lease-days.test.ts > 提醒冷却（AC2） > 恰好满 3 天：恢复可用
+ ✓ src/utils/csv.test.ts > CSV 导出工具（AC3） > UTF8_BOM 就是字节 EF BB BF
+ ✓ src/utils/csv.test.ts > CSV 导出工具（AC3） > buildCsv 以 BOM 开头并使用中文表头
+ ✓ src/utils/csv.test.ts > CSV 导出工具（AC3） > 数据行数 = 表头之外的记录数
+ ✓ src/utils/csv.test.ts > CSV 导出工具（AC3） > RFC 4180 转义：逗号、双引号、换行
+ ✓ src/utils/csv.test.ts > CSV 导出工具（AC3） > 文件名包含会所代号与导出日期
  ✓ src/mocks/leases-expiring.test.ts > mock 数据 > 至少 25 条虚构租约
  ✓ src/mocks/leases-expiring.test.ts > mock 数据 > 覆盖红 / 橙 / 默认三种颜色区间
  ✓ src/mocks/leases-expiring.test.ts > mock 数据 > 包含 3 天内已提醒的行（提醒冷却用例）
  ✓ src/mocks/leases-expiring.test.ts > mock 数据 > cloneMockLeases 返回副本，行对象互不影响
  ✓ src/mocks/leases-expiring.test.ts > mock 数据 > 企业名都带（虚构）标注，工位数为正整数
- ✓ src/pages/sales/leases/expiring/index.test.tsx > AC1 剩余天数 7 / 8 / 16 天分别显示红 / 橙 / 默认色 > 三行分别带 due-days--red / due-days--orange / due-days--default 447ms
+ ✓ src/pages/sales/leases/expiring/index.test.tsx > AC1 剩余天数 7 / 8 / 16 天分别显示红 / 橙 / 默认色 > 三行分别带 due-days--red / due-days--orange / due-days--default 340ms
  ✓ src/pages/sales/leases/expiring/index.test.tsx > AC1 剩余天数 7 / 8 / 16 天分别显示红 / 橙 / 默认色 > 边界：已过期与今天到期都按红色
  ✓ src/pages/sales/leases/expiring/index.test.tsx > AC2 3 天内已提醒 -> 按钮禁用并显示下次可提醒日期 > 冷却中的行按钮 disabled，Tooltip 文案含下次可提醒日期；超出 3 天的行可点
  ✓ src/pages/sales/leases/expiring/index.test.tsx > AC2 3 天内已提醒 -> 按钮禁用并显示下次可提醒日期 > 点击提醒：调用接口成功后立即更新最近提醒时间并进入冷却
  ✓ src/pages/sales/leases/expiring/index.test.tsx > AC2 3 天内已提醒 -> 按钮禁用并显示下次可提醒日期 > 接口返回 429：显示同样的「可于 … 再次提醒」提示并禁用按钮
  ✓ src/pages/sales/leases/expiring/index.test.tsx > AC2 3 天内已提醒 -> 按钮禁用并显示下次可提醒日期 > mock 适配层：冷却期内再次提醒返回 429
- ✓ src/pages/sales/leases/expiring/index.test.tsx > AC3 导出 CSV：BOM、中文表头、行数等于筛选结果数 > 导出内容以 EF BB BF 开头、中文表头、行数 = 筛选结果数 306ms
+ ✓ src/pages/sales/leases/expiring/index.test.tsx > AC3 导出 CSV：BOM、中文表头、行数等于筛选结果数 > 导出内容以 EF BB BF 开头、中文表头、行数 = 筛选结果数
  ✓ src/pages/sales/leases/expiring/index.test.tsx > AC3 导出 CSV：BOM、中文表头、行数等于筛选结果数 > 先按会所筛选再导出：行数等于筛选结果数，文件名含会所代号
  ✓ src/pages/sales/leases/expiring/index.test.tsx > AC4 无数据时显示空状态 > 返回空列表：显示「30 天内没有到期租约」并隐藏表格
  ✓ src/pages/sales/leases/expiring/index.test.tsx > AC4 无数据时显示空状态 > 有数据但筛选无命中：同样显示空状态
@@ -44,6 +44,6 @@ The CJS build of Vite's Node API is deprecated. See https://vite.dev/guide/troub
 
  Test Files  4 passed (4)
       Tests  34 passed (34)
-   Start at  02:01:24
-   Duration  22.62s (transform 7.55s, setup 576ms, collect 17.60s, tests 1.85s, environment 2.43s, prepare 375ms)
+   Start at  02:25:06
+   Duration  63.75s (transform 8.29s, setup 2.80s, collect 35.17s, tests 1.67s, environment 3.17s, prepare 1.01s)
 TEST_EXIT=0
