@@ -17,7 +17,9 @@ export interface EvidenceCapture {
 
 declare global {
   interface Window {
-    __evidence?: { captures: Array<{ fileName: string; text: string; bytes: number[] }> };
+    __evidence?: {
+      captures: Array<{ fileName: string; text: string; bytes: number[]; crlfCount: number; endsWithCrlf: boolean }>;
+    };
   }
 }
 
@@ -63,10 +65,17 @@ function demoApi(): LeaseApi {
   };
 }
 
-/** 记录导出：同时保留文本与真实 UTF-8 字节（含 BOM），供取证脚本落盘为样例 CSV。 */
+/** 记录导出：同时保留文本、真实 UTF-8 字节（含 BOM）与换行符实况，供取证脚本落盘为样例 CSV。 */
 function capture(panel: string, fileName: string, text: string) {
   const bytes = Array.from(new TextEncoder().encode(text));
-  window.__evidence?.captures.push({ fileName: `${panel}-${fileName}`, text, bytes });
+  window.__evidence?.captures.push({
+    fileName: `${panel}-${fileName}`,
+    text,
+    bytes,
+    // 落盘前后的换行符口径必须一致：这里记浏览器侧的真实 CRLF 数，落盘后再由脚本独立复算一次
+    crlfCount: text.split("\r\n").length - 1,
+    endsWithCrlf: text.endsWith("\r\n"),
+  });
 }
 
 const EMPTY_API: LeaseApi = {
@@ -79,10 +88,13 @@ export function EvidenceBoard({ panel }: { panel: string }) {
   const download = (fileName: string, text: string) => capture(panel, fileName, text);
 
   if (panel === "empty") {
+    // 空状态取证：按 URL 上的 window 参数切 7 / 15 / 30 天窗口，验证文案随之变化
+    const windowParam = Number(new URLSearchParams(window.location.search).get("window") ?? "30");
+    const expiryWindow = windowParam === 7 || windowParam === 15 ? windowParam : 30;
     return (
       <div className="evidence-frame">
-        <div className="evidence-caption">AC4 · 无到期租约时的空状态（会所 CQ-03 · 7 天窗口）</div>
-        <ExpiringLeasesPage api={EMPTY_API} now={NOW} initialFilters={{ siteCode: "CQ-03", expiryWindow: 7 }} navigate={() => undefined} />
+        <div className="evidence-caption">AC4 · 无到期租约时的空状态（{expiryWindow} 天窗口，文案随窗口生成）</div>
+        <ExpiringLeasesPage api={EMPTY_API} now={NOW} initialFilters={{ expiryWindow }} navigate={() => undefined} />
       </div>
     );
   }

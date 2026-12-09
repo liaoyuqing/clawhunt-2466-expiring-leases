@@ -3,7 +3,7 @@ import { Button, MessagePlugin, Pagination, Table, Tag } from "tdesign-react";
 import type { PrimaryTableCol, TableRowData } from "tdesign-react";
 import { ApiError, createLeaseApi, type LeaseApi } from "../../../../api/leaseApi";
 import { ROUTES } from "../../../../config/routes";
-import type { LeaseFilters, LeaseRow } from "../../../../types/lease";
+import type { ExpiryWindow, LeaseFilters, LeaseRow } from "../../../../types/lease";
 import { buildCsv, buildCsvFileName, countCsvDataRows, downloadTextFile } from "../../../../utils/csv";
 import { formatDate } from "../../../../utils/date";
 import { DEFAULT_FILTERS, filterLeases, windowLabel } from "../../../../utils/filters";
@@ -13,7 +13,13 @@ import { ExpiringFilters } from "./ExpiringFilters";
 import { RemindButton } from "./RemindButton";
 import "./index.css";
 
+/** 默认 30 天窗口的空状态文案（工单原文，逐字保留）。 */
 export const EMPTY_TEXT = "30 天内没有到期租约";
+
+/** 空状态文案随当前到期窗口动态生成：7/15/30 天窗口分别得到「N 天内没有到期租约」。 */
+export function emptyStateText(expiryWindow: ExpiryWindow): string {
+  return `${expiryWindow} 天内没有到期租约`;
+}
 
 /** 加载失败的兜底文案：不把异常堆栈展示给用户。 */
 export const UNKNOWN_LOAD_ERROR = "租约列表加载失败，请稍后重试";
@@ -253,7 +259,7 @@ export function ExpiringLeasesPage(props: ExpiringLeasesPageProps) {
       )}
 
       {filtered.length === 0 && !loading ? (
-        <div className="empty-state" data-testid="empty-state">
+        <div className="empty-state" data-testid="empty-state" data-window={filters.expiryWindow}>
           <div className="empty-state__icon" aria-hidden="true">
             <svg width="52" height="52" viewBox="0 0 52 52" fill="none" xmlns="http://www.w3.org/2000/svg">
               <rect x="7" y="11" width="38" height="34" rx="5" stroke="#b8c1cd" strokeWidth="2.2" />
@@ -263,7 +269,9 @@ export function ExpiringLeasesPage(props: ExpiringLeasesPageProps) {
               <path d="M31 38l4 4" stroke="#0052d9" strokeWidth="2.2" strokeLinecap="round" />
             </svg>
           </div>
-          <p className="empty-state__text">{EMPTY_TEXT}</p>
+          <p className="empty-state__text" data-testid="empty-window" data-window={filters.expiryWindow}>
+            {emptyStateText(filters.expiryWindow)}
+          </p>
         </div>
       ) : (
         <div data-testid="lease-table">

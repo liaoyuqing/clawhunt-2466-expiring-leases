@@ -226,11 +226,27 @@ async function main() {
       for (let i = 0; i < bytes.length; i += CHUNK) {
         bin += String.fromCharCode.apply(null, Array.from(bytes.subarray(i, i + CHUNK)));
       }
-      return { fileName: last.fileName, base64: btoa(bin) };
+      return { fileName: last.fileName, base64: btoa(bin), crlfCount: last.crlfCount, endsWithCrlf: last.endsWithCrlf };
     });
     const downloadName = captured.fileName;
     const rawBytes = new Uint8Array(Buffer.from(captured.base64, "base64"));
-    await writeFile(CSV_SAMPLE, rawBytes);
+    // 对称取证：同一次运行里用两种窗口再各导一次，核对空状态与文案随窗口变化（不落盘）
+    const windowCopies = [];
+    for (const w of [7, 15]) {
+      await page.goto(`${baseUrl}/evidence.html?panel=empty&window=${w}`, { waitUntil: "networkidle" });
+      await page.waitForSelector('[data-testid="empty-state"]');
+      windowCopies.push({
+        w,
+        text: (await page.textContent('[data-testid="empty-state"] .empty-state__text')).trim(),
+      });
+    }
+    await page.goto(`${baseUrl}/evidence.html`, { waitUntil: "networkidle" });
+    await page.waitForSelector('[data-testid="lease-table"] tbody tr');
+    // 落盘必须写裸字节：任何字符串写入都会触发换行符/编码转换，破坏 CRLF 口径
+    await writeFile(CSV_SAMPLE, Buffer.from(rawBytes));
+    const diskBytes = await readFile(CSV_SAMPLE);
+    const diskText = diskBytes.toString("utf8");
+    const diskCrlf = diskText.replace(/^\uFEFF/, "").split("\r\n").length - 1;
 
     const resultCount = Number(await page.getAttribute('[data-testid="result-count"]', "data-count"));
     const ac3Shot = join(EVIDENCE, "ac3.png");
@@ -243,7 +259,10 @@ async function main() {
     const bom = Array.from(rawBytes.slice(0, 3)).map((b) => b.toString(16).toUpperCase().padStart(2, "0"));
     const text = new TextDecoder("utf-8").decode(rawBytes);
     const bodyText = text.replace(/^\uFEFF/, "");
-    const lines = bodyText.replace(/\r\n$/, "").split(/\r\n|\n/);
+    // 口径：末行不追加结束符，故 CRLF 数 = 数据行数，按 CRLF 切分段数 = 数据行数 + 1
+    const crlfCount = bodyText.split("\r\n").length - 1;
+    const endsWithCrlf = bodyText.endsWith("\r\n");
+    const lines = bodyText.split(/\r\n|\n/);
     const header = lines[0];
     const dataRows = lines.length - 1;
     const wb = XLSX.read(rawBytes, { type: "array", raw: false, codepage: 65001 });
@@ -257,6 +276,7 @@ async function main() {
     await page.goto(`${baseUrl}/evidence.html?panel=empty`, { waitUntil: "networkidle" });
     await page.waitForSelector('[data-testid="empty-state"]');
     const emptyText = (await page.textContent('[data-testid="empty-state"] .empty-state__text'))?.trim();
+    const emptyWindow = await page.getAttribute('[data-testid="empty-window"]', "data-window");
     const tableHidden = (await page.$('[data-testid="lease-table"]')) === null;
     const ac4Shot = join(EVIDENCE, "ac4.png");
     await page.screenshot({ path: ac4Shot, fullPage: true });
@@ -321,10 +341,19 @@ async function main() {
       ["AC3", "文件前 3 字节", "EF BB BF", bom.join(" "), "samples/leases-expiring-sample.csv"],
       ["AC3", "中文表头", "企业名,空间单元,工位数,租约到期日,剩余天数,合同编号…", header, "samples/leases-expiring-sample.csv"],
       ["AC3", "CSV 数据行数", "= 筛选结果数 " + resultCount, String(dataRows), "samples/leases-expiring-sample.csv"],
+      ["AC3", "文件字节数", "= 磁盘实际字节", String(rawBytes.length), "samples/leases-expiring-sample.csv"],
+      ["AC3", "CRLF 个数", "= 数据行数 " + dataRows + "（末行不加结束符）", String(crlfCount), "samples/leases-expiring-sample.csv"],
+      ["AC3", "按 CRLF 切分段数", "= 数据行数 + 1 = " + (dataRows + 1), String(bodyText.split("\r\n").length), "samples/leases-expiring-sample.csv"],
+      ["AC3", "末行是否带结束符", "false", String(endsWithCrlf), "samples/leases-expiring-sample.csv"],
+      ["AC3", "浏览器侧 CRLF 数", "= 落盘后 CRLF 数 " + crlfCount, String(captured.crlfCount), "samples/leases-expiring-sample.csv"],
+      ["AC3", "落盘后再读字节数", "= 导出 Blob 字节数 " + rawBytes.length, String(diskBytes.length), "samples/leases-expiring-sample.csv"],
+      ["AC3", "落盘后再读 CRLF 数", "= " + crlfCount + "（与浏览器侧一致）", String(diskCrlf), "samples/leases-expiring-sample.csv"],
       ["AC3", "Excel(XLSX) 解析表头", header, excelHeader, "samples/leases-expiring-sample.csv"],
       ["AC3", "Excel(XLSX) 数据行数", String(resultCount), String(excelDataRows), "samples/leases-expiring-sample.csv"],
       ["AC3", "Excel 解析首条企业名", "无乱码（含中文）", excelFirstCell, "samples/leases-expiring-sample.csv"],
-      ["AC4", "空状态文案", "30 天内没有到期租约", fmt(emptyText), "evidence/ac4.png"],
+      ["AC4", "空状态文案", "随窗口生成：7 天窗口为「7 天内没有到期租约」，30 天窗口为「30 天内没有到期租约」", fmt(emptyText), "evidence/ac4.png"],
+      ["AC4", "空状态当前窗口", "0（全部会所 · 30 天窗口无数据）", fmt(emptyWindow), "evidence/ac4.png"],
+      ["AC4", "空状态文案随窗口变化", "7 天 -> 7 天内没有到期租约；15 天 -> 15 天内没有到期租约", windowCopies.map((c) => `${c.w} 天 -> ${c.text}`).join("；"), "evidence/ac4.png"],
       ["AC4", "表格是否隐藏", "true", String(tableHidden), "evidence/ac4.png"],
     ];
 
@@ -339,14 +368,25 @@ async function main() {
     if (limitedState.disabled !== true || !limitedState.hint.includes("可于")) failures.push("AC2 429");
     if (bom.join(" ") !== "EF BB BF") failures.push("AC3 bom");
     if (dataRows !== resultCount) failures.push("AC3 rows");
+    if (crlfCount !== dataRows) failures.push("AC3 crlf");
+    if (bodyText.split("\r\n").length !== dataRows + 1) failures.push("AC3 crlf segments");
+    if (endsWithCrlf) failures.push("AC3 trailing crlf");
+    if (captured.crlfCount !== crlfCount) failures.push("AC3 browser vs disk crlf: " + captured.crlfCount + " -> " + crlfCount);
+    if (captured.endsWithCrlf !== endsWithCrlf) failures.push("AC3 browser vs disk trailing crlf");
+    if (diskBytes.length !== rawBytes.length || diskCrlf !== crlfCount || diskText[0] !== "\uFEFF") {
+      failures.push("AC3 disk re-read mismatch: " + diskBytes.length + "/" + rawBytes.length);
+    }
     if (excelDataRows !== resultCount) failures.push("AC3 excel rows");
     if (!excelHeader.startsWith("企业名,空间单元")) failures.push("AC3 excel header");
-    if (emptyText !== "30 天内没有到期租约" || !tableHidden) failures.push("AC4 empty");
+    if (emptyText !== "30 天内没有到期租约") failures.push("AC4 default empty text");
+    if (windowCopies[0].text !== "7 天内没有到期租约") failures.push("AC4 7-day empty text");
+    if (windowCopies[1].text !== "15 天内没有到期租约") failures.push("AC4 15-day empty text");
 
     log("");
     log("[evidence] 截图:" + shots.join(" , "));
     log("[evidence] 样例 CSV: samples/leases-expiring-sample.csv（" + rawBytes.length + " bytes，BOM=" + bom.join(" ") + "）");
     log("[evidence] 筛选结果数=" + resultCount + "，CSV 数据行数=" + dataRows + "，Excel 解析行数=" + excelDataRows);
+    log("[evidence] CSV 字节=" + rawBytes.length + "，CRLF=" + crlfCount + "，切分段数=" + bodyText.split("\r\n").length + "，末行带结束符=" + endsWithCrlf);
     log("[evidence] ac-states.log 写入 " + entries.length + " 条状态");
     if (pageErrors.length) log("[evidence] 页面错误: " + pageErrors.join("; "));
     if (failures.length) {

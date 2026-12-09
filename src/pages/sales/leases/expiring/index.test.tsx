@@ -3,8 +3,13 @@ import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { ApiError, RateLimitedError, createMockLeaseApi, type LeaseApi } from "../../../../api/leaseApi";
 import type { LeaseRow } from "../../../../types/lease";
-import { UTF8_BOM } from "../../../../utils/csv";
+import { UTF8_BOM, countCsvCrlf, countCsvDataRows } from "../../../../utils/csv";
 import { ExpiringLeasesPage, EMPTY_TEXT, UNKNOWN_LOAD_ERROR } from "./index";
+
+/** 读空状态正文（去掉图标与窗口标记后的纯文本）。 */
+function emptyText(root: HTMLElement): string {
+  return (root.querySelector(".empty-state__text")?.textContent ?? "").trim();
+}
 
 const NOW = new Date("2026-12-09T10:00:00+08:00");
 
@@ -176,8 +181,12 @@ describe("AC3 导出 CSV：BOM、中文表头、行数等于筛选结果数", ()
     expect(Array.from(bytes.slice(0, 3))).toEqual([0xef, 0xbb, 0xbf]);
     expect(text.startsWith(UTF8_BOM + "企业名,空间单元,工位数,租约到期日,剩余天数,合同编号")).toBe(true);
 
-    const lines = text.replace(UTF8_BOM, "").trimEnd().split("\r\n");
+    // 末行不带结束符：段数 = 数据行数 + 1，CRLF 数 = 数据行数
+    const lines = text.replace(UTF8_BOM, "").split("\r\n");
     expect(lines.length).toBe(expected + 1);
+    expect(text.endsWith("\r\n")).toBe(false);
+    expect(countCsvCrlf(text)).toBe(expected);
+    expect(countCsvDataRows(text)).toBe(expected);
   });
 
   it("先按会所筛选再导出：行数等于筛选结果数，文件名含会所代号", async () => {
@@ -195,13 +204,15 @@ describe("AC3 导出 CSV：BOM、中文表头、行数等于筛选结果数", ()
     await user.click(screen.getByTestId("export-csv"));
     const { fileName, text } = downloads[0];
     expect(fileName).toBe("到期租约_CQ-02_20261209.csv");
-    expect(text.replace(UTF8_BOM, "").trimEnd().split("\r\n").length).toBe(expected + 1);
+    expect(text.replace(UTF8_BOM, "").split("\r\n").length).toBe(expected + 1);
+    expect(countCsvCrlf(text)).toBe(expected);
+    expect(text.endsWith("\r\n")).toBe(false);
     expect(text).not.toContain("青禾数字科技(虚构)");
   });
 });
 
 describe("AC4 无数据时显示空状态", () => {
-  it("返回空列表：显示「30 天内没有到期租约」并隐藏表格", async () => {
+  it("默认 30 天窗口：逐字显示「30 天内没有到期租约」，隐藏表格且导出按钮 disabled", async () => {
     render(
       <ExpiringLeasesPage
         api={fixedApi([])}
@@ -213,11 +224,45 @@ describe("AC4 无数据时显示空状态", () => {
     const empty = await screen.findByTestId("empty-state", {}, { timeout: 5000 });
     expect(empty).toHaveTextContent(EMPTY_TEXT);
     expect(EMPTY_TEXT).toBe("30 天内没有到期租约");
+    expect(emptyText(empty)).toBe("30 天内没有到期租约");
+    expect(screen.getByTestId("empty-window")).toHaveAttribute("data-window", "30");
     expect(screen.queryByTestId("lease-table")).toBeNull();
     expect(screen.getByTestId("export-csv")).toHaveAttribute("disabled");
   });
 
-  it("有数据但筛选无命中：同样显示空状态", async () => {
+  it("7 天窗口：文案随窗口变化为「7 天内没有到期租约」，隐藏表格且导出按钮 disabled", async () => {
+    render(
+      <ExpiringLeasesPage
+        api={fixedApi([lease({ leaseId: "far", leaseEndDate: "2026-12-25" })])}
+        now={NOW}
+        download={() => undefined}
+        navigate={() => undefined}
+        initialFilters={{ expiryWindow: 7 }}
+      />,
+    );
+    const empty = await screen.findByTestId("empty-state", {}, { timeout: 5000 });
+    expect(emptyText(empty)).toBe("7 天内没有到期租约");
+    expect(screen.getByTestId("empty-window")).toHaveAttribute("data-window", "7");
+    expect(screen.queryByTestId("lease-table")).toBeNull();
+    expect(screen.getByTestId("export-csv")).toHaveAttribute("disabled");
+  });
+
+  it("15 天窗口：文案为「15 天内没有到期租约」", async () => {
+    render(
+      <ExpiringLeasesPage
+        api={fixedApi([lease({ leaseId: "far", leaseEndDate: "2026-12-25" })])}
+        now={NOW}
+        download={() => undefined}
+        navigate={() => undefined}
+        initialFilters={{ expiryWindow: 15 }}
+      />,
+    );
+    const empty = await screen.findByTestId("empty-state", {}, { timeout: 5000 });
+    expect(emptyText(empty)).toBe("15 天内没有到期租约");
+    expect(screen.queryByTestId("lease-table")).toBeNull();
+  });
+
+  it("有数据但筛选无命中：同样显示当前窗口文案", async () => {
     const user = userEvent.setup();
     await renderPage(fixedApi(AC1_ROWS));
     const keyword = screen.getByTestId("filter-keyword");

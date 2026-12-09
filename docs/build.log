@@ -13,14 +13,14 @@ dist/index.html                     0.56 kB │ gzip:   0.37 kB
 dist/assets/main-xP6YvO-Q.css      21.11 kB │ gzip:   4.00 kB
 dist/assets/tdesign-CfYC8rcV.css  517.07 kB │ gzip:  53.13 kB
 dist/assets/react-C_bcHeIw.js       0.03 kB │ gzip:   0.05 kB
-dist/assets/main-Chny2qbM.js       22.52 kB │ gzip:   7.71 kB
+dist/assets/main-D99lqlRG.js       22.62 kB │ gzip:   7.71 kB
 dist/assets/tdesign-CE5zY1li.js   686.74 kB │ gzip: 205.48 kB
 
 (!) Some chunks are larger than 500 kB after minification. Consider:
 - Using dynamic import() to code-split the application
 - Use build.rollupOptions.output.manualChunks to improve chunking: https://rollupjs.org/configuration-options/#output-manualchunks
 - Adjust chunk size limit for this warning via build.chunkSizeWarningLimit.
-✓ built in 28.55s
+✓ built in 35.44s
 BUILD_EXIT=0
 === npm run build:evidence ===
 
@@ -37,12 +37,12 @@ dist-evidence/evidence.html                   0.57 kB │ gzip:   0.38 kB
 dist-evidence/assets/evidence-_aT5t8Uv.css   20.67 kB │ gzip:   3.88 kB
 dist-evidence/assets/tdesign-CfYC8rcV.css   517.07 kB │ gzip:  53.13 kB
 dist-evidence/assets/react-C_bcHeIw.js        0.03 kB │ gzip:   0.05 kB
-dist-evidence/assets/evidence-Dj8L9Hsv.js    23.69 kB │ gzip:   8.22 kB
+dist-evidence/assets/evidence-BgNy5Hgj.js    23.90 kB │ gzip:   8.27 kB
 dist-evidence/assets/tdesign-CE5zY1li.js    686.74 kB │ gzip: 205.48 kB
 
 (!) Some chunks are larger than 500 kB after minification. Consider:
 - Using dynamic import() to code-split the application
 - Use build.rollupOptions.output.manualChunks to improve chunking: https://rollupjs.org/configuration-options/#output-manualchunks
 - Adjust chunk size limit for this warning via build.chunkSizeWarningLimit.
-✓ built in 28.56s
+✓ built in 36.14s
 EVIDENCE_BUILD_EXIT=0

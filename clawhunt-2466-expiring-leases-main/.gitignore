@@ -1,0 +1,10 @@
+node_modules/
+.venv/
+.cache/
+dist/
+dist-evidence/
+coverage/
+*.log
+!/docs/**/*.log
+!.gitkeep
+lnk.tmp

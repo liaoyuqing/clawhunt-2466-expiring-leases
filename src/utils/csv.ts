@@ -29,19 +29,25 @@ function toCell(value: unknown): string {
 }
 
 /**
- * 生成 CSV 文本：
+ * 生成 CSV 文本（行内口径唯一，便于按字节核对）：
  * - 首部写入 BOM（\uFEFF），Excel 双击打开不乱码；
- * - 表头与数据行为中文表头、CRLF 行尾（Windows Excel 兼容）；
+ * - 表头与数据行用 CRLF 连接（Windows Excel 兼容），**末行不追加结束符**；
+ * - 因此「1 表头 + N 数据行」= N+1 个记录、N 个 CRLF、按换行切分正好 N+1 段；
  * - 每个单元格先做公式注入防护，再按 RFC 4180 转义。
  */
 export function buildCsv(headers: string[], rows: Array<Array<string | number | null>>): string {
   const lines = [headers, ...rows].map((row) => row.map(toCell).join(","));
-  return UTF8_BOM + lines.join("\r\n") + "\r\n";
+  return UTF8_BOM + lines.join("\r\n");
 }
 
-/** 统计 CSV 文本中的数据行数（不含表头与空行）。 */
+/** 统计 CSV 文本里的 CRLF 个数（末行无结束符，故 = 数据行数）。 */
+export function countCsvCrlf(text: string): number {
+  return text.split("\r\n").length - 1;
+}
+
+/** 统计 CSV 文本中的数据行数（不含表头与空行）；口径与 countCsvCrlf 一致。 */
 export function countCsvDataRows(text: string): number {
-  const body = text.replace(UTF8_BOM, "").trimEnd();
+  const body = text.replace(UTF8_BOM, "");
   if (body === "") return 0;
   return body.split(/\r\n|\n/).length - 1;
 }

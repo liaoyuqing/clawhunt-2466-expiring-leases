@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import {
   buildCsv,
   buildCsvFileName,
+  countCsvCrlf,
   countCsvDataRows,
   escapeCsvField,
   guardFormulaInjection,
@@ -28,6 +29,19 @@ describe("CSV 导出工具（AC3）", () => {
     expect(countCsvDataRows(buildCsv(["a"], []))).toBe(0);
   });
 
+  it("末行不带结束符：CRLF 数 = 数据行数，按换行切分段数 = 数据行数 + 1", () => {
+    const text = buildCsv(["企业名", "单元"], [["甲(虚构)", "CQ-01"], ["乙(虚构)", "CQ-02"], ["丙(虚构)", "CQ-03"]]);
+    expect(text.endsWith("\r\n")).toBe(false);
+    expect(text.endsWith("CQ-03")).toBe(true);
+    expect(countCsvCrlf(text)).toBe(3);
+    expect(text.split("\r\n")).toHaveLength(4);
+    expect(text.split("\r\n")).toHaveLength(countCsvDataRows(text) + 1);
+    // 单行表头且无数据：0 个 CRLF，1 段
+    const onlyHeader = buildCsv(["a", "b"], []);
+    expect(countCsvCrlf(onlyHeader)).toBe(0);
+    expect(onlyHeader.split("\r\n")).toHaveLength(1);
+  });
+
   it("RFC 4180 转义：逗号、双引号、换行", () => {
     expect(escapeCsvField("普通")).toBe("普通");
     expect(escapeCsvField("甲,乙")).toBe('"甲,乙"');
@@ -49,7 +63,9 @@ describe("CSV 导出工具（AC3）", () => {
 
   it("buildCsv 组合防护：公式前缀被中和，逗号字段仍按 RFC 4180 加引号", () => {
     const text = buildCsv(["企业名", "备注"], [["=HYPERLINK(\"(虚构)\")", "甲,乙"]]);
-    const line = text.replace(UTF8_BOM, "").split("\r\n")[1];
+    const rows = text.replace(UTF8_BOM, "").split("\r\n");
+    expect(rows).toHaveLength(2);
+    const line = rows[1];
     expect(line.startsWith('"\'=HYPERLINK(""(虚构)"")",')).toBe(true);
     expect(line).toContain('"甲,乙"');
   });
