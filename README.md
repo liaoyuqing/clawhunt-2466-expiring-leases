@@ -69,7 +69,8 @@ npm run evidence     # 依赖 dist-evidence/，Playwright 截图 + 生成样例 
 - 替换位置：`src/api/leaseApi.ts` 的 `createLeaseApi()`。默认走 `createMockLeaseApi()`；
   设置环境变量 `VITE_USE_MOCK=0` 即改用 `createHttpLeaseApi()` 的 fetch 实现，页面代码无需改动。接口路径集中在 `src/config/routes.ts`。
 - fetch 路径的防御性处理（`src/api/leaseApi.ts`）：
-  - 响应体统一经 `readBody()` 安全解析：先 `res.json()`，失败再 `res.text()`，都失败回落到空对象，**不会抛解析异常**；
+  - 关键词（企业名）只在浏览器内存里过滤（`filterLeases()` 的 `companyName.toLowerCase().includes(kw)`），**不进入任何请求**：`listExpiringLeases()` 无入参、URL 只有常量 `API.listExpiringLeases`、没有查询串；提醒接口只把后端返回的租约主键 `lease_id` 拼进路径。`leaseApi.test.ts` 有 2 条测试守住：`listExpiringLeases.length === 0`；含 `a&b=c d/#?` 的关键词过滤不抛错且 fetcher 收到的 URL 恒为 `[API.listExpiringLeases]`（不含 `&`、`#`、`?`）。
+- 响应体统一经 `readBody()` 安全解析：先 `res.json()`，失败再 `res.text()`，都失败回落到空对象，**不会抛解析异常**；
   - 非 2xx 一律抛具名 `ApiError`（带 `status` 与中文文案，文案优先取后端 `message`，否则「…（HTTP 状态码）」）；
   - 429 单独映射为 `RateLimitedError`（`status=429`，带 `nextRemindDate`），页面显示与冷却期一致的「可于 … 再次提醒」；
   - `fetch` 网络异常转成 `ApiError(status=0)`；页面层只展示 `ApiError.message`，未知异常走兜底文案，不显示堆栈、不产生未捕获 rejection。
@@ -86,7 +87,7 @@ npm run evidence     # 依赖 dist-evidence/，Playwright 截图 + 生成样例 
 | AC2 3 天内已提醒：按钮禁用 + 下次可提醒日期 | 按钮带 disabled；提示「可于 YYYY-MM-DD 再次提醒」；429 同提示 | `index.test.tsx` AC2 四个用例 | evidence/ac2.png |
 | AC3 导出 CSV 用 Excel 打开不乱码、行数 = 筛选结果数 | 前 3 字节 EF BB BF、中文表头、行数 = 筛选结果数 | `csv.test.ts` 8 个用例（含末行不带结束符的 CRLF 口径）+ `index.test.tsx` AC3 两个用例 + `npm run check:csv` 18 条离线断言 | samples/leases-expiring-sample.csv、evidence/ac3.png、docs/checks/ac-states.log |
 | 加载失败兜底（附加用例） | 只显示中文提示 / 兜底文案，不含堆栈 | `index.test.tsx` 2 个用例 + `api/leaseApi.test.ts` 7 个用例 | docs/test.log |
-| AC4 无数据空状态 | 默认 30 天窗口文案逐字为「30 天内没有到期租约」；文案由 `emptyStateText(expiryWindow)` 按当前窗口生成（7 天窗口为「7 天内没有到期租约」） | `index.test.tsx` AC4 四个用例（30 天 / 7 天 / 15 天 / 关键词无命中） | evidence/ac4.png，docs/checks/ac-states.log |
+| AC4 无数据空状态 | 主文案恒为工单原文「30 天内没有到期租约」（常量 `EMPTY_TEXT`，任何窗口都不变）；窗口信息放在独立辅助行 `empty-window-hint`（7 天→「当前窗口：7 天内到期」、15 天同理，30 天不显示辅助行） | `index.test.tsx` AC4 六例：30/7/15 三种窗口主文案 `toBe("30 天内没有到期租约")` 参数化 + 关键词无命中（共 6 例） | evidence/ac4.png，docs/checks/ac-states.log |
 
 ### AC3 「用 Excel 打开不乱码」的验证方法
 
@@ -97,7 +98,7 @@ npm run evidence     # 依赖 dist-evidence/，Playwright 截图 + 生成样例 
    数据行数等于页面上的筛选结果数（实测 28 = 28）。Windows 上也可双击该文件，Excel 直接显示中文表头与中文企业名。
 4. 行数：`CSV 数据行数 = 当前筛选结果数`，不导出全表；样例为「全部会所 · 30 天窗口」共 28 条。
    行尾口径：每行 `\r\n` 结尾、末行不追加结束符，故 `CRLF 个数 = 数据行数 28`，按 CRLF 切分段数 `= 29`；`docs/checks/ac-states.log` 里同时记录浏览器侧与落盘后再读的 CRLF 数，二者必须一致。
-   文件名形如 `到期租约_ALL_20261210.csv`（`到期租约_{会所代号}_{导出日期}.csv`；全部会所时代号为 ALL）。
+   文件名规则 `到期租约_{会所代号}_{导出日期}.csv`：选中具体会所时用该会所代号（如 `到期租约_CQ-02_20261209.csv`，组件测试断言）；选中「全部会所」时没有单一会所代号，用 `ALL` 表示不限定会所，形如 `到期租约_ALL_20261210.csv`；日期部分恒为导出当日 `YYYYMMDD`。
 
 ### AC3 的离线确定性判据（不需要浏览器）
 
@@ -130,7 +131,7 @@ npm ci && npm run check:csv     # 等价于 node scripts/csv-offline-check.mjs
 | ac1.png | 三档剩余天数同行的一片（1600×698，由 `npm run evidence` 生成）：第 10 行 7 天红 `#d54941`、第 11 行 8 天橙 `#ed7b2f`、第 19 行 16 天默认色 `#1f2733`，虚线框 + 浅蓝底标出这三行 |
 | ac2.png | 冷却行按钮置灰并显示「可于 … 再次提醒」，悬浮显示 Tooltip；「演示限流企业」行点击后 429 同提示 |
 | ac3.png | 点击「导出 CSV」后的页面与导出提示（28 行已导出） |
-| ac4.png | 会所 CQ-03 + 7 天窗口的筛选结果为空：显示「30 天内没有到期租约」，导出按钮禁用 |
+| ac4.png | 会所 CQ-03 + 7 天窗口的筛选结果为空：主文案「30 天内没有到期租约」（工单原文，不随窗口变化），其下辅助行「当前窗口：7 天内到期」，导出按钮禁用 |
 
 ## 6. 文件约定
 

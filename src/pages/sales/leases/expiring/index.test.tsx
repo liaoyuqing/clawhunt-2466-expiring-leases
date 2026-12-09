@@ -230,7 +230,7 @@ describe("AC4 无数据时显示空状态", () => {
     expect(screen.getByTestId("export-csv")).toHaveAttribute("disabled");
   });
 
-  it("7 天窗口：文案随窗口变化为「7 天内没有到期租约」，隐藏表格且导出按钮 disabled", async () => {
+  it("7 天窗口：主文案恒为工单原文「30 天内没有到期租约」，辅助行提示当前为 7 天", async () => {
     render(
       <ExpiringLeasesPage
         api={fixedApi([lease({ leaseId: "far", leaseEndDate: "2026-12-25" })])}
@@ -241,13 +241,16 @@ describe("AC4 无数据时显示空状态", () => {
       />,
     );
     const empty = await screen.findByTestId("empty-state", {}, { timeout: 5000 });
-    expect(emptyText(empty)).toBe("7 天内没有到期租约");
+    expect(emptyText(empty)).toBe("30 天内没有到期租约");
     expect(screen.getByTestId("empty-window")).toHaveAttribute("data-window", "7");
+    const hint = screen.getByTestId("empty-window-hint");
+    expect(hint.textContent ?? "").toContain("7");
+    expect(hint.textContent ?? "").toContain("天内到期");
     expect(screen.queryByTestId("lease-table")).toBeNull();
     expect(screen.getByTestId("export-csv")).toHaveAttribute("disabled");
   });
 
-  it("15 天窗口：文案为「15 天内没有到期租约」", async () => {
+  it("15 天窗口：主文案仍逐字为「30 天内没有到期租约」，辅助行提示当前为 15 天", async () => {
     render(
       <ExpiringLeasesPage
         api={fixedApi([lease({ leaseId: "far", leaseEndDate: "2026-12-25" })])}
@@ -258,11 +261,42 @@ describe("AC4 无数据时显示空状态", () => {
       />,
     );
     const empty = await screen.findByTestId("empty-state", {}, { timeout: 5000 });
-    expect(emptyText(empty)).toBe("15 天内没有到期租约");
+    expect(emptyText(empty)).toBe("30 天内没有到期租约");
+    expect(screen.getByTestId("empty-window")).toHaveAttribute("data-window", "15");
+    expect(screen.getByTestId("empty-window-hint").textContent ?? "").toContain("15");
     expect(screen.queryByTestId("lease-table")).toBeNull();
+    expect(screen.getByTestId("export-csv")).toHaveAttribute("disabled");
   });
 
-  it("有数据但筛选无命中：同样显示当前窗口文案", async () => {
+  it.each([
+    { win: 30 as const, text: "30 天内没有到期租约", hint: null },
+    { win: 7 as const, text: "30 天内没有到期租约", hint: "当前窗口：7 天内到期" },
+    { win: 15 as const, text: "30 天内没有到期租约", hint: "当前窗口：15 天内到期" },
+  ])("窗口 $win 天：主文案全等「30 天内没有到期租约」，辅助行随窗口变化", async ({ win, text, hint }) => {
+    render(
+      <ExpiringLeasesPage
+        api={fixedApi([lease({ leaseId: "far", leaseEndDate: "2027-06-30" })])}
+        now={NOW}
+        download={() => undefined}
+        navigate={() => undefined}
+        initialFilters={{ expiryWindow: win }}
+      />,
+    );
+    const empty = await screen.findByTestId("empty-state", {}, { timeout: 5000 });
+    expect(emptyText(empty)).toBe("30 天内没有到期租约");
+    expect(emptyText(empty)).toBe(text);
+    expect(screen.getByTestId("empty-window")).toHaveAttribute("data-window", String(win));
+    const hintEl = screen.queryByTestId("empty-window-hint");
+    if (hint === null) {
+      expect(hintEl).toBeNull();
+    } else {
+      expect(hintEl?.textContent ?? "").toBe(hint);
+    }
+    expect(screen.queryByTestId("lease-table")).toBeNull();
+    expect(screen.getByTestId("export-csv")).toHaveAttribute("disabled");
+  });
+
+  it("有数据但筛选无命中：同样显示工单原文", async () => {
     const user = userEvent.setup();
     await renderPage(fixedApi(AC1_ROWS));
     const keyword = screen.getByTestId("filter-keyword");

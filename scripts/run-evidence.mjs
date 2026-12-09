@@ -230,7 +230,8 @@ async function main() {
     });
     const downloadName = captured.fileName;
     const rawBytes = new Uint8Array(Buffer.from(captured.base64, "base64"));
-    // 对称取证：同一次运行里用两种窗口再各导一次，核对空状态与文案随窗口变化（不落盘）
+    // 对称取证：同一次运行里用两种窗口再各校验一次空状态（不落盘）
+    const emptyHintDefault = (await page.goto(`${baseUrl}/evidence.html?panel=empty&window=30`, { waitUntil: "networkidle" }), await page.waitForSelector('[data-testid="empty-state"]'), (await page.$('[data-testid="empty-window-hint"]')) === null ? "（无，30 天即主文案本身）" : ((await page.textContent('[data-testid="empty-window-hint"]')) ?? "").trim());
     const windowCopies = [];
     for (const w of [7, 15]) {
       await page.goto(`${baseUrl}/evidence.html?panel=empty&window=${w}`, { waitUntil: "networkidle" });
@@ -238,6 +239,7 @@ async function main() {
       windowCopies.push({
         w,
         text: (await page.textContent('[data-testid="empty-state"] .empty-state__text')).trim(),
+        hint: ((await page.textContent('[data-testid="empty-window-hint"]')) ?? "").trim(),
       });
     }
     await page.goto(`${baseUrl}/evidence.html`, { waitUntil: "networkidle" });
@@ -273,10 +275,12 @@ async function main() {
     const excelFirstCell = String(sheetRows[1]?.[0] ?? "");
 
     // ---------- AC4：空状态 ----------
-    await page.goto(`${baseUrl}/evidence.html?panel=empty`, { waitUntil: "networkidle" });
+    // 工单要求的空状态面板：切到 7 天窗口且无命中，主文案仍为工单原文，辅助行说明当前窗口
+    await page.goto(`${baseUrl}/evidence.html?panel=empty&window=7`, { waitUntil: "networkidle" });
     await page.waitForSelector('[data-testid="empty-state"]');
     const emptyText = (await page.textContent('[data-testid="empty-state"] .empty-state__text'))?.trim();
     const emptyWindow = await page.getAttribute('[data-testid="empty-window"]', "data-window");
+    const emptyHintShown = (await page.textContent('[data-testid="empty-window-hint"]'))?.trim();
     const tableHidden = (await page.$('[data-testid="lease-table"]')) === null;
     const ac4Shot = join(EVIDENCE, "ac4.png");
     await page.screenshot({ path: ac4Shot, fullPage: true });
@@ -351,9 +355,13 @@ async function main() {
       ["AC3", "Excel(XLSX) 解析表头", header, excelHeader, "samples/leases-expiring-sample.csv"],
       ["AC3", "Excel(XLSX) 数据行数", String(resultCount), String(excelDataRows), "samples/leases-expiring-sample.csv"],
       ["AC3", "Excel 解析首条企业名", "无乱码（含中文）", excelFirstCell, "samples/leases-expiring-sample.csv"],
-      ["AC4", "空状态文案", "随窗口生成：7 天窗口为「7 天内没有到期租约」，30 天窗口为「30 天内没有到期租约」", fmt(emptyText), "evidence/ac4.png"],
-      ["AC4", "空状态截图所用到期窗口", "30（默认窗口，全部会所无数据）", fmt(emptyWindow), "evidence/ac4.png"],
-      ["AC4", "空状态文案随窗口变化", "7 天 -> 7 天内没有到期租约；15 天 -> 15 天内没有到期租约", windowCopies.map((c) => `${c.w} 天 -> ${c.text}`).join("；"), "evidence/ac4.png"],
+      ["AC4", "空状态主文案（工单原文，任何窗口都恒为这一句）", "30 天内没有到期租约", fmt(emptyText), "evidence/ac4.png"],
+      ["AC4", "空状态截图所用到期窗口", "7（筛选无命中，会所 CQ-03 + 7 天）", fmt(emptyWindow), "evidence/ac4.png"],
+      ["AC4", "截图里的辅助行文案", "当前窗口：7 天内到期", fmt(emptyHintShown), "evidence/ac4.png"],
+      ["AC4", "7/15 天窗口下主文案仍逐字一致", "7 天与 15 天窗口的主文案都 = 30 天内没有到期租约", windowCopies.map((c) => `${c.w} 天 -> ${c.text}`).join("；"), "evidence/ac4.png"],
+      ["AC4", "7/15 天窗口的辅助行（窗口信息只在辅助行）", "当前窗口：7 天内到期 / 当前窗口：15 天内到期", windowCopies.map((c) => `${c.w} 天 -> ${c.hint}`).join("；"), "evidence/ac4.png"],
+      ["AC4", "30 天窗口是否显示辅助行", "（无，30 天即主文案本身）", emptyHintDefault, "evidence/ac4.png"],
+      ["AC4", "15 天窗口是否显示辅助行", "显示，且文案为「当前窗口：15 天内到期」", windowCopies[1].hint, "evidence/ac4.png"],
       ["AC4", "表格是否隐藏", "true", String(tableHidden), "evidence/ac4.png"],
     ];
 
@@ -379,8 +387,12 @@ async function main() {
     if (excelDataRows !== resultCount) failures.push("AC3 excel rows");
     if (!excelHeader.startsWith("企业名,空间单元")) failures.push("AC3 excel header");
     if (emptyText !== "30 天内没有到期租约") failures.push("AC4 default empty text");
-    if (windowCopies[0].text !== "7 天内没有到期租约") failures.push("AC4 7-day empty text");
-    if (windowCopies[1].text !== "15 天内没有到期租约") failures.push("AC4 15-day empty text");
+    if (windowCopies[0].text !== "30 天内没有到期租约") failures.push("AC4 7-day empty text must stay the ticket wording");
+    if (windowCopies[1].text !== "30 天内没有到期租约") failures.push("AC4 15-day empty text must stay the ticket wording");
+    if (emptyWindow !== "7") failures.push("AC4 screenshot must use the 7-day window panel");
+    if (emptyHintShown !== "当前窗口：7 天内到期") failures.push("AC4 screenshot hint text");
+    if (windowCopies[0].hint !== "当前窗口：7 天内到期") failures.push("AC4 7-day window hint");
+    if (windowCopies[1].hint !== "当前窗口：15 天内到期") failures.push("AC4 15-day window hint");
 
     log("");
     log("[evidence] 截图:" + shots.join(" , "));

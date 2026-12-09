@@ -14,12 +14,17 @@ import { ExpiringFilters } from "./ExpiringFilters";
 import { RemindButton } from "./RemindButton";
 import "./index.css";
 
-/** 默认 30 天窗口的空状态文案（工单原文，逐字保留）。 */
+/** 空状态主文案（工单原文，逐字保留）：任何到期窗口下都渲染这一句，不随窗口变化。 */
 export const EMPTY_TEXT = "30 天内没有到期租约";
 
-/** 空状态文案随当前到期窗口动态生成：7/15/30 天窗口分别得到「N 天内没有到期租约」。 */
-export function emptyStateText(expiryWindow: ExpiryWindow): string {
-  return `${expiryWindow} 天内没有到期租约`;
+/** 主文案恒为工单原文；入参仅为兼容既有调用点，不参与文案拼接。 */
+export function emptyStateText(_expiryWindow?: ExpiryWindow): string {
+  return EMPTY_TEXT;
+}
+
+/** 其余窗口的辅助提示文案；30 天窗口是主文案本身，不再重复显示。 */
+export function emptyWindowHint(expiryWindow: ExpiryWindow): string {
+  return expiryWindow === 30 ? "" : `当前窗口：${expiryWindow} 天内到期`;
 }
 
 /** 加载失败的兜底文案：不把异常堆栈展示给用户。 */
@@ -248,8 +253,13 @@ export function ExpiringLeasesPage(props: ExpiringLeasesPageProps) {
             </svg>
           </div>
           <p className="empty-state__text" data-testid="empty-window" data-window={filters.expiryWindow}>
-            {emptyStateText(filters.expiryWindow)}
+            {EMPTY_TEXT}
           </p>
+          {emptyWindowHint(filters.expiryWindow) && (
+            <p className="empty-state__hint" data-testid="empty-window-hint">
+              {emptyWindowHint(filters.expiryWindow)}
+            </p>
+          )}
         </div>
       ) : (
         <div data-testid="lease-table">

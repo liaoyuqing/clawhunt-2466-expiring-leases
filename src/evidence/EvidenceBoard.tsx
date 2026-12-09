@@ -88,12 +88,12 @@ export function EvidenceBoard({ panel }: { panel: string }) {
   const download = (fileName: string, text: string) => capture(panel, fileName, text);
 
   if (panel === "empty") {
-    // 空状态取证：按 URL 上的 window 参数切 7 / 15 / 30 天窗口，验证文案随之变化
+    // 空状态取证：按 URL 上的 window 参数切 7 / 15 / 30 天窗口，验证主文案恒为工单原文、辅助行随窗口变化
     const windowParam = Number(new URLSearchParams(window.location.search).get("window") ?? "30");
     const expiryWindow = windowParam === 7 || windowParam === 15 ? windowParam : 30;
     return (
       <div className="evidence-frame">
-        <div className="evidence-caption">AC4 · 无到期租约时的空状态（{expiryWindow} 天窗口，文案随窗口生成）</div>
+        <div className="evidence-caption">AC4 · 无到期租约时的空状态（{expiryWindow} 天窗口，主文案恒为工单原文，辅助行说明当前窗口）</div>
         <ExpiringLeasesPage api={EMPTY_API} now={NOW} initialFilters={{ expiryWindow }} navigate={() => undefined} />
       </div>
     );

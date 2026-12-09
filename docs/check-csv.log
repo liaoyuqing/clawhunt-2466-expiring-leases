@@ -21,7 +21,7 @@
   PASS  样例 CSV 数据行数 = 页面筛选结果数 28（默认 30 天窗口） | 期望 28 | 实测 28
   PASS  样例 CSV 未去 BOM 时首格与 CSV_HEADERS 不等（证明比对前必须去 BOM） | 期望 带 BOM 首格应为 \uFEFF企业名…，且 !== CSV_HEADERS.join(",") | 实测 带 BOM 首格首字符为 U+FEFF，末尾为 U+95F4，与 CSV_HEADERS 首格不相等
   PASS  样例 CSV 表头（去除 U+FEFF BOM 后）与 CSV_HEADERS 逐字一致 | 期望 去 BOM 后首格与 CSV_HEADERS 两值相同：企业名,空间单元,工位数,租约到期日,剩余天数,合同编号,原签约顾问,交接的会员经理,最近一次提醒时间 | 实测 去 BOM 后首格=企业名,空间单元,工位数,租约到期日,剩余天数,合同编号,原签约顾问,交接的会员经理,最近一次提醒时间
-  PASS  转译缓存目录是本次运行刷新的（未复用旧产物） | 期望 距今 < 120000 ms | 实测 77 ms
+  PASS  转译缓存目录是本次运行刷新的（未复用旧产物） | 期望 距今 < 120000 ms | 实测 108 ms
   PASS  公式注入防护 | 期望 '=SUM(A1:A2) | 实测 '=SUM(A1:A2)
 [check:csv] 样例文件 samples/leases-expiring-sample.csv 一并按字节校验（同源生成、由 npm run evidence 覆盖落盘）
 [check:csv] ALL PASS 18 / 18

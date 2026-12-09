@@ -10,17 +10,17 @@ transforming...
 rendering chunks...
 computing gzip size...
 dist/index.html                     0.56 kB │ gzip:   0.37 kB
-dist/assets/main-xP6YvO-Q.css      21.11 kB │ gzip:   4.00 kB
+dist/assets/main-DJ_47LR8.css      21.17 kB │ gzip:   4.02 kB
 dist/assets/tdesign-CfYC8rcV.css  517.07 kB │ gzip:  53.13 kB
 dist/assets/react-C_bcHeIw.js       0.03 kB │ gzip:   0.05 kB
-dist/assets/main-C3vy9Hsq.js       22.69 kB │ gzip:   7.74 kB
+dist/assets/main-BnBHsH56.js       22.84 kB │ gzip:   7.78 kB
 dist/assets/tdesign-CE5zY1li.js   686.74 kB │ gzip: 205.48 kB
 
 (!) Some chunks are larger than 500 kB after minification. Consider:
 - Using dynamic import() to code-split the application
 - Use build.rollupOptions.output.manualChunks to improve chunking: https://rollupjs.org/configuration-options/#output-manualchunks
 - Adjust chunk size limit for this warning via build.chunkSizeWarningLimit.
-✓ built in 1m 10s
+✓ built in 50.72s
 BUILD_EXIT=0
 === npm run build:evidence ===
 
@@ -34,15 +34,15 @@ transforming...
 rendering chunks...
 computing gzip size...
 dist-evidence/evidence.html                   0.57 kB │ gzip:   0.38 kB
-dist-evidence/assets/evidence-_aT5t8Uv.css   20.67 kB │ gzip:   3.88 kB
+dist-evidence/assets/evidence-JZtSkwgY.css   20.73 kB │ gzip:   3.90 kB
 dist-evidence/assets/tdesign-CfYC8rcV.css   517.07 kB │ gzip:  53.13 kB
 dist-evidence/assets/react-C_bcHeIw.js        0.03 kB │ gzip:   0.05 kB
-dist-evidence/assets/evidence-BrtvahaZ.js    24.03 kB │ gzip:   8.33 kB
+dist-evidence/assets/evidence-BGIAAWTM.js    24.19 kB │ gzip:   8.41 kB
 dist-evidence/assets/tdesign-CE5zY1li.js    686.74 kB │ gzip: 205.48 kB
 
 (!) Some chunks are larger than 500 kB after minification. Consider:
 - Using dynamic import() to code-split the application
 - Use build.rollupOptions.output.manualChunks to improve chunking: https://rollupjs.org/configuration-options/#output-manualchunks
 - Adjust chunk size limit for this warning via build.chunkSizeWarningLimit.
-✓ built in 1m 4s
+✓ built in 47.46s
 EVIDENCE_BUILD_EXIT=0

@@ -205,6 +205,12 @@
   color: #5b6472;
 }
 
+.empty-state__hint {
+  margin: 6px 0 0;
+  font-size: 12px;
+  color: #8b95a3;
+}
+
 .error-bar {
   margin-bottom: 12px;
   padding: 8px 12px;

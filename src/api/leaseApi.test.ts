@@ -1,5 +1,8 @@
 import { describe, expect, it } from "vitest";
 import { ApiError, RateLimitedError, createHttpLeaseApi, readBody, toApiError } from "./leaseApi";
+import { API } from "../config/routes";
+import { filterLeases, DEFAULT_FILTERS } from "../utils/filters";
+import type { LeaseRow } from "../types/lease";
 
 function response(status: number, body: string, contentType = "application/json"): Response {
   return new Response(body, { status, headers: { "content-type": contentType } });
@@ -70,5 +73,54 @@ describe("HTTP 适配层安全解析与具名错误", () => {
   it("toApiError 优先使用后端 message 并附加状态码", () => {
     expect(toApiError(403, { message: "无权访问该会所" }, "失败").message).toBe("无权访问该会所（HTTP 403）");
     expect(toApiError(502, {}, "提醒会员经理失败").message).toBe("提醒会员经理失败（HTTP 502）");
+  });
+});
+
+function sampleRow(over: Partial<LeaseRow> & Pick<LeaseRow, "leaseId" | "companyName">): LeaseRow {
+  return {
+    siteCode: "CQ-01",
+    siteName: "云栖会所(虚构)",
+    spaceUnit: "3F-A01",
+    workstations: 12,
+    leaseEndDate: "2026-12-15",
+    contractNo: "HT-0001",
+    originalConsultant: "顾问甲(虚构)",
+    memberManager: "经理甲(虚构)",
+    lastRemindedAt: null,
+    floor: "3F",
+    productType: "独立办公",
+    ...over,
+  } as LeaseRow;
+}
+
+describe("关键词只在客户端内存过滤，不进入任何请求", () => {
+  it("listExpiringLeases 不接收任何参数（关键词无从进入请求）", () => {
+    expect(createHttpLeaseApi(async () => response(200, "{}")).listExpiringLeases.length).toBe(0);
+  });
+
+  it("含特殊字符的关键词（a&b=c d/#?）不抛错，按包含匹配过滤，且列表请求 URL 恒为常量", async () => {
+    const urls: string[] = [];
+    const fetcher = async (input: RequestInfo | URL) => {
+      urls.push(String(input));
+      return response(200, JSON.stringify({ items: [], total: 0 }));
+    };
+    const api = createHttpLeaseApi(fetcher as typeof fetch);
+
+    const keyword = "a&b=c d/#?";
+    const rows: LeaseRow[] = [
+      sampleRow({ leaseId: "k1", companyName: "实验室 a&b=c d/#? 有限公司(虚构)" }),
+      sampleRow({ leaseId: "k2", companyName: "无关键词企业(虚构)" }),
+    ];
+    const now = new Date("2026-12-09T10:00:00+08:00");
+    const hit = filterLeases(rows, { ...DEFAULT_FILTERS, keyword }, now);
+    expect(hit.map((r) => r.leaseId)).toEqual(["k1"]);
+    expect(filterLeases(rows, { ...DEFAULT_FILTERS, keyword: "  A&B=C  " }, now).map((r) => r.leaseId)).toEqual(["k1"]);
+
+    await api.listExpiringLeases();
+    // 提醒接口只拼后端返回的租约主键，这里断言列表请求 URL 与关键词无关
+    expect(urls).toEqual([API.listExpiringLeases]);
+    expect(urls[0]).not.toContain("&");
+    expect(urls[0]).not.toContain("#");
+    expect(urls[0]).not.toContain("?");
   });
 });
