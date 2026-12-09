@@ -296,8 +296,8 @@ async function main() {
       ["AC1", "剩余 16 天行-企业名", "默认档（16-30 天）", fmt(plain?.company), "evidence/ac1.png"],
       ["AC1", "剩余 16 天行-className", "due-days--default", fmt(plain?.className), "evidence/ac1.png"],
       ["AC1", "剩余 16 天行-计算色值", "#1f2733", fmt(plain ? excel(plain.color) : ""), "evidence/ac1.png"],
-      ["AC1", "三档同时可见行数", ">=3 行", String(rows.length), "docs/checks/ac-states.log"],
-      ["AC1", "ac1.png 截图中可见档位行数", ">=3（三档同行）", String(ac1ToneRows.filter((r) => ["red", "orange", "default"].includes(r.tone)).length), "evidence/ac1.png"],
+      ["AC1", "页面同时可见的三档行数", ">=3 行（红档 + 橙档 + 默认档）", String(rows.length), "docs/checks/ac-states.log"],
+      ["AC1", "ac1.png 裁切区内的档位行数", ">=3（红 / 橙 / 默认三档同行）", String(ac1ToneRows.filter((r) => ["red", "orange", "default"].includes(r.tone)).length) + "（该片为表格 7 至 16 天段）", "evidence/ac1.png"],
       ["AC1", "ac1.png 尺寸", "1600 × 698 像素（三档同行的一片）", AC1_SIZE, "evidence/ac1.png"],
       [
         "AC1",
@@ -337,7 +337,7 @@ async function main() {
       ["AC2", "429 行-按钮 disabled", "true", String(limitedState.disabled), "evidence/ac2.png"],
       ["AC2", "429 行-提示文案", "可于 2026-12-11 再次提醒", fmt(limitedState.hint), "evidence/ac2.png"],
       ["AC2", "429 行-最近提醒时间未变更", "未提醒", fmt(limitedState.time), "evidence/ac2.png"],
-      ["AC3", "下载文件名", "到期租约_ALL_<YYYYMMDD>.csv", fmt(downloadName), "samples/leases-expiring-sample.csv"],
+      ["AC3", "下载文件名", "到期租约_ALL_<YYYYMMDD>.csv", fmt(String(downloadName).split("-").slice(1).join("-")) + "（仓库名 main- 前缀为取证面板标记）", "samples/leases-expiring-sample.csv"],
       ["AC3", "文件前 3 字节", "EF BB BF", bom.join(" "), "samples/leases-expiring-sample.csv"],
       ["AC3", "中文表头", "企业名,空间单元,工位数,租约到期日,剩余天数,合同编号…", header, "samples/leases-expiring-sample.csv"],
       ["AC3", "CSV 数据行数", "= 筛选结果数 " + resultCount, String(dataRows), "samples/leases-expiring-sample.csv"],
@@ -352,7 +352,7 @@ async function main() {
       ["AC3", "Excel(XLSX) 数据行数", String(resultCount), String(excelDataRows), "samples/leases-expiring-sample.csv"],
       ["AC3", "Excel 解析首条企业名", "无乱码（含中文）", excelFirstCell, "samples/leases-expiring-sample.csv"],
       ["AC4", "空状态文案", "随窗口生成：7 天窗口为「7 天内没有到期租约」，30 天窗口为「30 天内没有到期租约」", fmt(emptyText), "evidence/ac4.png"],
-      ["AC4", "空状态当前窗口", "0（全部会所 · 30 天窗口无数据）", fmt(emptyWindow), "evidence/ac4.png"],
+      ["AC4", "空状态截图所用到期窗口", "30（默认窗口，全部会所无数据）", fmt(emptyWindow), "evidence/ac4.png"],
       ["AC4", "空状态文案随窗口变化", "7 天 -> 7 天内没有到期租约；15 天 -> 15 天内没有到期租约", windowCopies.map((c) => `${c.w} 天 -> ${c.text}`).join("；"), "evidence/ac4.png"],
       ["AC4", "表格是否隐藏", "true", String(tableHidden), "evidence/ac4.png"],
     ];

@@ -5,8 +5,16 @@
 
 The CJS build of Vite's Node API is deprecated. See https://vite.dev/guide/troubleshooting.html#vite-cjs-node-api-deprecated for more details.
 
- RUN  v2.1.9 E:/AI接单/Clawhunt-2/delivery/work/2466/build
+ RUN  v2.1.9 E:/AI接单/Clawhunt-2/delivery/work/2466/build2
 
+ ✓ src/utils/csv.test.ts > CSV 导出工具（AC3） > UTF8_BOM 就是字节 EF BB BF
+ ✓ src/utils/csv.test.ts > CSV 导出工具（AC3） > buildCsv 以 BOM 开头并使用中文表头
+ ✓ src/utils/csv.test.ts > CSV 导出工具（AC3） > 数据行数 = 表头之外的记录数
+ ✓ src/utils/csv.test.ts > CSV 导出工具（AC3） > 末行不带结束符：CRLF 数 = 数据行数，按换行切分段数 = 数据行数 + 1
+ ✓ src/utils/csv.test.ts > CSV 导出工具（AC3） > RFC 4180 转义：逗号、双引号、换行
+ ✓ src/utils/csv.test.ts > CSV 导出工具（AC3） > 公式注入防护：以 = + - @ 开头的单元格前置单引号
+ ✓ src/utils/csv.test.ts > CSV 导出工具（AC3） > buildCsv 组合防护：公式前缀被中和，逗号字段仍按 RFC 4180 加引号
+ ✓ src/utils/csv.test.ts > CSV 导出工具（AC3） > 文件名包含会所代号与导出日期
  ✓ src/utils/lease-days.test.ts > 剩余天数与着色档位（AC1） > remainingDays 按自然日计算
  ✓ src/utils/lease-days.test.ts > 剩余天数与着色档位（AC1） > 剩余 -3 天 -> red
  ✓ src/utils/lease-days.test.ts > 剩余天数与着色档位（AC1） > 剩余 0 天 -> red
@@ -19,14 +27,6 @@ The CJS build of Vite's Node API is deprecated. See https://vite.dev/guide/troub
  ✓ src/utils/lease-days.test.ts > 提醒冷却（AC2） > 从未提醒：可用
  ✓ src/utils/lease-days.test.ts > 提醒冷却（AC2） > 3 天内已提醒：禁用 + 下次可提醒日期 = 最近提醒 + 3 天
  ✓ src/utils/lease-days.test.ts > 提醒冷却（AC2） > 恰好满 3 天：恢复可用
- ✓ src/utils/csv.test.ts > CSV 导出工具（AC3） > UTF8_BOM 就是字节 EF BB BF
- ✓ src/utils/csv.test.ts > CSV 导出工具（AC3） > buildCsv 以 BOM 开头并使用中文表头
- ✓ src/utils/csv.test.ts > CSV 导出工具（AC3） > 数据行数 = 表头之外的记录数
- ✓ src/utils/csv.test.ts > CSV 导出工具（AC3） > 末行不带结束符：CRLF 数 = 数据行数，按换行切分段数 = 数据行数 + 1
- ✓ src/utils/csv.test.ts > CSV 导出工具（AC3） > RFC 4180 转义：逗号、双引号、换行
- ✓ src/utils/csv.test.ts > CSV 导出工具（AC3） > 公式注入防护：以 = + - @ 开头的单元格前置单引号
- ✓ src/utils/csv.test.ts > CSV 导出工具（AC3） > buildCsv 组合防护：公式前缀被中和，逗号字段仍按 RFC 4180 加引号
- ✓ src/utils/csv.test.ts > CSV 导出工具（AC3） > 文件名包含会所代号与导出日期
  ✓ src/mocks/leases-expiring.test.ts > mock 数据 > 至少 25 条虚构租约
  ✓ src/mocks/leases-expiring.test.ts > mock 数据 > 覆盖红 / 橙 / 默认三种颜色区间
  ✓ src/mocks/leases-expiring.test.ts > mock 数据 > 按 7 / 15 / 30 天窗口统计：三档都非空，30 天窗口多于 25 条
@@ -40,18 +40,18 @@ The CJS build of Vite's Node API is deprecated. See https://vite.dev/guide/troub
  ✓ src/api/leaseApi.test.ts > HTTP 适配层安全解析与具名错误 > 网络层异常转成 ApiError（status 0）而不是未捕获的 rejection
  ✓ src/api/leaseApi.test.ts > HTTP 适配层安全解析与具名错误 > 成功响应：列表与提醒结果都按契约解析
  ✓ src/api/leaseApi.test.ts > HTTP 适配层安全解析与具名错误 > toApiError 优先使用后端 message 并附加状态码
- ✓ src/pages/sales/leases/expiring/index.test.tsx > AC1 剩余天数 7 / 8 / 16 天分别显示红 / 橙 / 默认色 > 三行分别带 due-days--red / due-days--orange / due-days--default 355ms
+ ✓ src/pages/sales/leases/expiring/index.test.tsx > AC1 剩余天数 7 / 8 / 16 天分别显示红 / 橙 / 默认色 > 三行分别带 due-days--red / due-days--orange / due-days--default 645ms
  ✓ src/pages/sales/leases/expiring/index.test.tsx > AC1 剩余天数 7 / 8 / 16 天分别显示红 / 橙 / 默认色 > 边界：已过期与今天到期都按红色
  ✓ src/pages/sales/leases/expiring/index.test.tsx > AC2 3 天内已提醒 -> 按钮禁用并显示下次可提醒日期 > 冷却中的行按钮 disabled，Tooltip 文案含下次可提醒日期；超出 3 天的行可点
- ✓ src/pages/sales/leases/expiring/index.test.tsx > AC2 3 天内已提醒 -> 按钮禁用并显示下次可提醒日期 > 点击提醒：调用接口成功后立即更新最近提醒时间并进入冷却
+ ✓ src/pages/sales/leases/expiring/index.test.tsx > AC2 3 天内已提醒 -> 按钮禁用并显示下次可提醒日期 > 点击提醒：调用接口成功后立即更新最近提醒时间并进入冷却 322ms
  ✓ src/pages/sales/leases/expiring/index.test.tsx > AC2 3 天内已提醒 -> 按钮禁用并显示下次可提醒日期 > 接口返回 429：显示同样的「可于 … 再次提醒」提示并禁用按钮
  ✓ src/pages/sales/leases/expiring/index.test.tsx > AC2 3 天内已提醒 -> 按钮禁用并显示下次可提醒日期 > mock 适配层：冷却期内再次提醒返回 429
- ✓ src/pages/sales/leases/expiring/index.test.tsx > AC3 导出 CSV：BOM、中文表头、行数等于筛选结果数 > 导出内容以 EF BB BF 开头、中文表头、行数 = 筛选结果数
+ ✓ src/pages/sales/leases/expiring/index.test.tsx > AC3 导出 CSV：BOM、中文表头、行数等于筛选结果数 > 导出内容以 EF BB BF 开头、中文表头、行数 = 筛选结果数 430ms
  ✓ src/pages/sales/leases/expiring/index.test.tsx > AC3 导出 CSV：BOM、中文表头、行数等于筛选结果数 > 先按会所筛选再导出：行数等于筛选结果数，文件名含会所代号
  ✓ src/pages/sales/leases/expiring/index.test.tsx > AC4 无数据时显示空状态 > 默认 30 天窗口：逐字显示「30 天内没有到期租约」，隐藏表格且导出按钮 disabled
  ✓ src/pages/sales/leases/expiring/index.test.tsx > AC4 无数据时显示空状态 > 7 天窗口：文案随窗口变化为「7 天内没有到期租约」，隐藏表格且导出按钮 disabled
  ✓ src/pages/sales/leases/expiring/index.test.tsx > AC4 无数据时显示空状态 > 15 天窗口：文案为「15 天内没有到期租约」
- ✓ src/pages/sales/leases/expiring/index.test.tsx > AC4 无数据时显示空状态 > 有数据但筛选无命中：同样显示当前窗口文案
+ ✓ src/pages/sales/leases/expiring/index.test.tsx > AC4 无数据时显示空状态 > 有数据但筛选无命中：同样显示当前窗口文案 330ms
  ✓ src/pages/sales/leases/expiring/index.test.tsx > 加载失败：页面只显示中文提示，不暴露堆栈 > 列表接口抛 ApiError 时显示其文案
  ✓ src/pages/sales/leases/expiring/index.test.tsx > 加载失败：页面只显示中文提示，不暴露堆栈 > 未知异常（非 ApiError）走兜底文案
  ✓ src/pages/sales/leases/expiring/index.test.tsx > 筛选与其他列 > 默认到期窗口 30 天，30 天以外的租约不出现
@@ -59,6 +59,6 @@ The CJS build of Vite's Node API is deprecated. See https://vite.dev/guide/troub
 
  Test Files  5 passed (5)
       Tests  49 passed (49)
-   Start at  03:58:35
-   Duration  23.03s (transform 6.73s, setup 1.23s, collect 17.40s, tests 1.82s, environment 3.29s, prepare 565ms)
+   Start at  04:09:41
+   Duration  39.65s (transform 13.66s, setup 1.72s, collect 30.44s, tests 3.12s, environment 6.76s, prepare 1.40s)
 TEST_EXIT=0

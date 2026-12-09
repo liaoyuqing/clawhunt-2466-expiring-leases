@@ -39,7 +39,7 @@ docs/install.log, docs/test.log, docs/typecheck.log, docs/build.log, docs/eviden
 ```bash
 npm ci               # 或 npm install，按 package-lock.json 安装
 npm run dev          # 开发服务器，端口 5186，浏览器打开 /sales/leases/expiring
-npm run test         # 组件测试与单元测试，46 个用例
+npm run test         # 组件测试与单元测试，49 个用例
 npm run build        # tsc --noEmit + vite build，产物 dist/
 npm run build:evidence   # 取证页构建，产物 dist-evidence/，入口 /evidence.html
 npm run evidence     # 依赖 dist-evidence/，Playwright 截图 + 生成样例 CSV 与 ac-states.log
@@ -79,9 +79,9 @@ npm run evidence     # 依赖 dist-evidence/，Playwright 截图 + 生成样例 
 | --- | --- | --- | --- |
 | AC1 剩余 7/8/16 天分别红/橙/默认色 | className `due-days--red` / `--orange` / `--default`，计算色值 `#d54941` / `#ed7b2f` / `#1f2733` | `index.test.tsx` AC1 两个用例 + `lease-days.test.ts` 档位表 | evidence/ac1.png，docs/checks/ac-states.log |
 | AC2 3 天内已提醒：按钮禁用 + 下次可提醒日期 | 按钮带 disabled；提示「可于 YYYY-MM-DD 再次提醒」；429 同提示 | `index.test.tsx` AC2 四个用例 | evidence/ac2.png |
-| AC3 导出 CSV 用 Excel 打开不乱码、行数 = 筛选结果数 | 前 3 字节 EF BB BF、中文表头、行数 = 筛选结果数 | `csv.test.ts` 7 个用例 + `index.test.tsx` AC3 两个用例 | samples/leases-expiring-sample.csv、evidence/ac3.png |
+| AC3 导出 CSV 用 Excel 打开不乱码、行数 = 筛选结果数 | 前 3 字节 EF BB BF、中文表头、行数 = 筛选结果数 | `csv.test.ts` 8 个用例（含末行不带结束符的 CRLF 口径）+ `index.test.tsx` AC3 两个用例 | samples/leases-expiring-sample.csv、evidence/ac3.png |
 | 加载失败兜底（附加用例） | 只显示中文提示 / 兜底文案，不含堆栈 | `index.test.tsx` 2 个用例 + `api/leaseApi.test.ts` 7 个用例 | docs/test.log |
-| AC4 无数据空状态 | 文案「30 天内没有到期租约」 | `index.test.tsx` AC4 两个用例 | evidence/ac4.png |
+| AC4 无数据空状态 | 默认 30 天窗口文案逐字为「30 天内没有到期租约」；文案由 `emptyStateText(expiryWindow)` 按当前窗口生成（7 天窗口为「7 天内没有到期租约」） | `index.test.tsx` AC4 四个用例（30 天 / 7 天 / 15 天 / 关键词无命中） | evidence/ac4.png，docs/checks/ac-states.log |
 
 ### AC3 「用 Excel 打开不乱码」的验证方法
 
@@ -91,6 +91,7 @@ npm run evidence     # 依赖 dist-evidence/，Playwright 截图 + 生成样例 
 3. Excel 可读：`scripts/run-evidence.mjs` 用 SheetJS（xlsx）按二进制读取样例文件，断言解析出的表头与中文企业名无乱码、
    数据行数等于页面上的筛选结果数（实测 28 = 28）。Windows 上也可双击该文件，Excel 直接显示中文表头与中文企业名。
 4. 行数：`CSV 数据行数 = 当前筛选结果数`，不导出全表；样例为「全部会所 · 30 天窗口」共 28 条。
+   行尾口径：每行 `\r\n` 结尾、末行不追加结束符，故 `CRLF 个数 = 数据行数 28`，按 CRLF 切分段数 `= 29`；`docs/checks/ac-states.log` 里同时记录浏览器侧与落盘后再读的 CRLF 数，二者必须一致。
    文件名形如 `到期租约_ALL_20261210.csv`（`到期租约_{会所代号}_{导出日期}.csv`；全部会所时代号为 ALL）。
 
 ## 5. 截图（evidence/）
