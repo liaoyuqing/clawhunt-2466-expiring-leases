@@ -8,8 +8,8 @@
     "build": "tsc --noEmit && vite build",
     "build:evidence": "vite build --mode evidence",
     "preview": "vite preview",
-    "test": "vitest run --reporter=verbose",
-    "evidence": "node scripts/run-evidence.mjs",
+    "test": "vitest run --reporter=verbose 2>&1",
+    "evidence": "node scripts/run-evidence.mjs 2>&1",
     "check": "npm run test && npx tsc --noEmit && npm run build && npm run evidence"
   },
   "dependencies": {

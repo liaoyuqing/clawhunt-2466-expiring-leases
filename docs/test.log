@@ -1,16 +1,9 @@
-﻿=== npm run test ===
+=== npm run test ===
 
 > clawhunt-2466-expiring-leases@1.0.0 test
-> vitest run --reporter=verbose
+> vitest run --reporter=verbose 2>&1
 
-node.exe : [33mThe CJS build of Vite's Node API is deprecated. See https://vite.dev/guide/troubleshooting.html#vite-cj
-s-node-api-deprecated for more details.[39m
-At line:1 char:1
-+ & "E:\node-v26/node.exe" "E:\node-v26/node_modules/npm/bin/npm-cli.js ...
-+ ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
-    + CategoryInfo          : NotSpecified: ([33mThe CJS bu...e details.[39m:String) [], RemoteException
-    + FullyQualifiedErrorId : NativeCommandError
- 
+The CJS build of Vite's Node API is deprecated. See https://vite.dev/guide/troubleshooting.html#vite-cjs-node-api-deprecated for more details.
 
  RUN  v2.1.9 E:/AI接单/Clawhunt-2/delivery/work/2466/app
 
@@ -36,7 +29,7 @@ At line:1 char:1
  ✓ src/mocks/leases-expiring.test.ts > mock 数据 > 包含 3 天内已提醒的行（提醒冷却用例）
  ✓ src/mocks/leases-expiring.test.ts > mock 数据 > cloneMockLeases 返回副本，行对象互不影响
  ✓ src/mocks/leases-expiring.test.ts > mock 数据 > 企业名都带（虚构）标注，工位数为正整数
- ✓ src/pages/sales/leases/expiring/index.test.tsx > AC1 剩余天数 7 / 8 / 16 天分别显示红 / 橙 / 默认色 > 三行分别带 due-days--red / due-days--orange / due-days--default 374ms
+ ✓ src/pages/sales/leases/expiring/index.test.tsx > AC1 剩余天数 7 / 8 / 16 天分别显示红 / 橙 / 默认色 > 三行分别带 due-days--red / due-days--orange / due-days--default 365ms
  ✓ src/pages/sales/leases/expiring/index.test.tsx > AC1 剩余天数 7 / 8 / 16 天分别显示红 / 橙 / 默认色 > 边界：已过期与今天到期都按红色
  ✓ src/pages/sales/leases/expiring/index.test.tsx > AC2 3 天内已提醒 -> 按钮禁用并显示下次可提醒日期 > 冷却中的行按钮 disabled，Tooltip 文案含下次可提醒日期；超出 3 天的行可点
  ✓ src/pages/sales/leases/expiring/index.test.tsx > AC2 3 天内已提醒 -> 按钮禁用并显示下次可提醒日期 > 点击提醒：调用接口成功后立即更新最近提醒时间并进入冷却
@@ -51,7 +44,6 @@ At line:1 char:1
 
  Test Files  4 passed (4)
       Tests  34 passed (34)
-   Start at  00:07:19
-   Duration  54.90s (transform 7.55s, setup 3.36s, collect 17.54s, tests 1.68s, environment 5.17s, prepare 1.21s)
-
+   Start at  01:21:02
+   Duration  65.59s (transform 6.63s, setup 1.05s, collect 23.58s, tests 1.74s, environment 2.97s, prepare 482ms)
 TEST_EXIT=0

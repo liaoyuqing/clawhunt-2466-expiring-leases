@@ -1,16 +1,8 @@
-﻿=== npm run build ===
+=== npm run build ===
 
 > clawhunt-2466-expiring-leases@1.0.0 build
 > tsc --noEmit && vite build
 
-node.exe : [33mThe CJS build of Vite's Node API is deprecated. See https://vite.dev/guide/troubleshooting.html#vite-cj
-s-node-api-deprecated for more details.[39m
-At line:1 char:1
-+ & "E:\node-v26/node.exe" "E:\node-v26/node_modules/npm/bin/npm-cli.js ...
-+ ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
-    + CategoryInfo          : NotSpecified: ([33mThe CJS bu...e details.[39m:String) [], RemoteException
-    + FullyQualifiedErrorId : NativeCommandError
- 
 vite v5.4.21 building for production...
 transforming...
 ✓ 3903 modules transformed.
@@ -22,27 +14,19 @@ dist/assets/tdesign-CfYC8rcV.css  517.07 kB │ gzip:  53.13 kB
 dist/assets/react-C_bcHeIw.js       0.03 kB │ gzip:   0.05 kB
 dist/assets/main-DGrQy7Q4.js       21.36 kB │ gzip:   7.23 kB
 dist/assets/tdesign-CE5zY1li.js   686.74 kB │ gzip: 205.48 kB
+✓ built in 37.59s
+The CJS build of Vite's Node API is deprecated. See https://vite.dev/guide/troubleshooting.html#vite-cjs-node-api-deprecated for more details.
 
 (!) Some chunks are larger than 500 kB after minification. Consider:
 - Using dynamic import() to code-split the application
-- Use build.rollupOptions.output.manualChunks to improve chunking: https://rollupjs.org/configuration-options/#output-m
-anualchunks
+- Use build.rollupOptions.output.manualChunks to improve chunking: https://rollupjs.org/configuration-options/#output-manualchunks
 - Adjust chunk size limit for this warning via build.chunkSizeWarningLimit.
-✓ built in 34.05s
 BUILD_EXIT=0
 === npm run build:evidence ===
 
 > clawhunt-2466-expiring-leases@1.0.0 build:evidence
 > vite build --mode evidence
 
-node.exe : [33mThe CJS build of Vite's Node API is deprecated. See https://vite.dev/guide/troubleshooting.html#vite-cj
-s-node-api-deprecated for more details.[39m
-At line:1 char:1
-+ & "E:\node-v26/node.exe" "E:\node-v26/node_modules/npm/bin/npm-cli.js ...
-+ ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
-    + CategoryInfo          : NotSpecified: ([33mThe CJS bu...e details.[39m:String) [], RemoteException
-    + FullyQualifiedErrorId : NativeCommandError
- 
 vite v5.4.21 building for evidence...
 transforming...
 ✓ 3904 modules transformed.
@@ -54,11 +38,11 @@ dist-evidence/assets/tdesign-CfYC8rcV.css   517.07 kB │ gzip:  53.13 kB
 dist-evidence/assets/react-C_bcHeIw.js        0.03 kB │ gzip:   0.05 kB
 dist-evidence/assets/evidence-BFQBY7BU.js    22.53 kB │ gzip:   7.76 kB
 dist-evidence/assets/tdesign-CE5zY1li.js    686.74 kB │ gzip: 205.48 kB
+✓ built in 37.16s
+The CJS build of Vite's Node API is deprecated. See https://vite.dev/guide/troubleshooting.html#vite-cjs-node-api-deprecated for more details.
 
 (!) Some chunks are larger than 500 kB after minification. Consider:
 - Using dynamic import() to code-split the application
-- Use build.rollupOptions.output.manualChunks to improve chunking: https://rollupjs.org/configuration-options/#output-m
-anualchunks
+- Use build.rollupOptions.output.manualChunks to improve chunking: https://rollupjs.org/configuration-options/#output-manualchunks
 - Adjust chunk size limit for this warning via build.chunkSizeWarningLimit.
-✓ built in 35.77s
 EVIDENCE_BUILD_EXIT=0

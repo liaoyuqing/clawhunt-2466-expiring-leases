@@ -1,7 +1,7 @@
-﻿=== npm run evidence ===
+=== npm run evidence ===
 
 > clawhunt-2466-expiring-leases@1.0.0 evidence
-> node scripts/run-evidence.mjs
+> node scripts/run-evidence.mjs 2>&1
 
 
 [evidence] 截图:evidence/ac1.png , evidence/ac2.png , evidence/ac3.png , evidence/ac4.png

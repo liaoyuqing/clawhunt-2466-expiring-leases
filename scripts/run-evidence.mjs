@@ -177,7 +177,6 @@ async function main() {
     });
     const downloadName = captured.fileName;
     const rawBytes = new Uint8Array(Buffer.from(captured.base64, "base64"));
-    await writeFile(join(EVIDENCE, "download-raw.csv"), rawBytes);
     await writeFile(CSV_SAMPLE, rawBytes);
 
     const resultCount = Number(await page.getAttribute('[data-testid="result-count"]', "data-count"));
