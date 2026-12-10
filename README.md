@@ -42,7 +42,7 @@ docs/install.log, docs/test.log, docs/typecheck.log, docs/build.log, docs/eviden
 ```bash
 npm ci               # 或 npm install，按 package-lock.json 安装
 npm run dev          # 开发服务器，端口 5186，浏览器打开 /sales/leases/expiring
-npm run test         # 组件测试与单元测试，49 个用例
+npm run test         # 组件测试与单元测试，54 个用例
 npm run check:csv    # 离线确定性判据（纯 Node，不启浏览器），18 条断言
 npm run build        # tsc --noEmit + vite build，产物 dist/
 npm run build:evidence   # 取证页构建，产物 dist-evidence/，入口 /evidence.html
@@ -54,7 +54,7 @@ npm run evidence     # 依赖 dist-evidence/，Playwright 截图 + 生成样例 
 预期输出（本机实测，原始输出见 docs/*.log）：
 
 - `npm ci` → `added 217 packages`，`INSTALL_EXIT=0`；
-- `npm run test` → `Test Files 5 passed (5)` / `Tests 49 passed (49)`，`TEST_EXIT=0`；
+- `npm run test` → `Test Files 5 passed (5)` / `Tests 54 passed (54)`，`TEST_EXIT=0`；
 - `npm run check:csv` → 18 条 `PASS` + `[check:csv] ALL PASS 18 / 18`，`CHECK_CSV_EXIT=0`；
 - `npx tsc --noEmit` → 无输出，`TSC_EXIT=0`；
 - `npm run build` → `✓ built in ...`，dist/ 下 index.html + assets，`BUILD_EXIT=0`；
@@ -87,7 +87,7 @@ npm run evidence     # 依赖 dist-evidence/，Playwright 截图 + 生成样例 
 | AC2 3 天内已提醒：按钮禁用 + 下次可提醒日期 | 按钮带 disabled；提示「可于 YYYY-MM-DD 再次提醒」；429 同提示 | `index.test.tsx` AC2 四个用例 | evidence/ac2.png |
 | AC3 导出 CSV 用 Excel 打开不乱码、行数 = 筛选结果数 | 前 3 字节 EF BB BF、中文表头、行数 = 筛选结果数 | `csv.test.ts` 8 个用例（含末行不带结束符的 CRLF 口径）+ `index.test.tsx` AC3 两个用例 + `npm run check:csv` 18 条离线断言 | samples/leases-expiring-sample.csv、evidence/ac3.png、docs/checks/ac-states.log |
 | 加载失败兜底（附加用例） | 只显示中文提示 / 兜底文案，不含堆栈 | `index.test.tsx` 2 个用例 + `api/leaseApi.test.ts` 7 个用例 | docs/test.log |
-| AC4 无数据空状态 | 主文案恒为工单原文「30 天内没有到期租约」（常量 `EMPTY_TEXT`，任何窗口都不变）；窗口信息放在独立辅助行 `empty-window-hint`（7 天→「当前窗口：7 天内到期」、15 天同理，30 天不显示辅助行） | `index.test.tsx` AC4 六例：30/7/15 三种窗口主文案 `toBe("30 天内没有到期租约")` 参数化 + 关键词无命中（共 6 例） | evidence/ac4.png，docs/checks/ac-states.log |
+| AC4 无数据空状态 | 主文案恒为工单原文「30 天内没有到期租约」（常量 `EMPTY_TEXT`，任何窗口都不变）；窗口信息放在独立辅助行 `empty-window-hint`（7 天→「当前窗口：7 天内到期」、15 天同理，30 天不显示辅助行） | `index.test.tsx` AC4 七例（默认 30 天全等断言 1 例、7 天 1 例、15 天 1 例、`it.each` 30/7/15 三例参数化、有数据但筛选无命中 1 例，共 7 例） | evidence/ac4.png，docs/checks/ac-states.log |
 
 ### AC3 「用 Excel 打开不乱码」的验证方法
 
