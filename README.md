@@ -43,7 +43,7 @@ docs/install.log, docs/test.log, docs/typecheck.log, docs/build.log, docs/eviden
 npm ci               # 或 npm install，按 package-lock.json 安装
 npm run dev          # 开发服务器，端口 5186，浏览器打开 /sales/leases/expiring
 npm run demo         # 独立演示入口（mock，无后端无登录），打开 /demo.html
-npm run test         # 组件测试与单元测试，54 个用例
+npm run test         # 组件测试与单元测试，55 个用例
 npm run check:csv    # 离线确定性判据（纯 Node，不启浏览器），18 条断言
 npm run build        # tsc --noEmit + vite build，产物 dist/
 npm run build:evidence   # 取证页构建，产物 dist-evidence/，入口 /evidence.html
@@ -54,8 +54,8 @@ npm run evidence     # 依赖 dist-evidence/，Playwright 截图 + 生成样例 
 
 预期输出（本机实测，原始输出见 docs/*.log）：
 
-- `npm ci` → `added 217 packages`，`INSTALL_EXIT=0`；
-- `npm run test` → `Test Files 5 passed (5)` / `Tests 54 passed (54)`，`TEST_EXIT=0`；
+- `npm ci` → `added 208 packages`，`INSTALL_EXIT=0`；
+- `npm run test` → `Test Files 5 passed (5)` / `Tests 55 passed (55)`，`TEST_EXIT=0`；
 - `npm run check:csv` → 18 条 `PASS` + `[check:csv] ALL PASS 18 / 18`，`CHECK_CSV_EXIT=0`；
 - `npx tsc --noEmit` → 无输出，`TSC_EXIT=0`；
 - `npm run build` → `✓ built in ...`，dist/ 下 index.html + assets，`BUILD_EXIT=0`；

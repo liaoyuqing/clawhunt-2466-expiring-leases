@@ -3,7 +3,6 @@
 > clawhunt-2466-expiring-leases@1.0.0 build
 > tsc --noEmit && vite build
 
-The CJS build of Vite's Node API is deprecated. See https://vite.dev/guide/troubleshooting.html#vite-cjs-node-api-deprecated for more details.
 vite v5.4.21 building for production...
 transforming...
 ✓ 3905 modules transformed.
@@ -15,19 +14,19 @@ dist/assets/tdesign-CfYC8rcV.css  517.07 kB │ gzip:  53.13 kB
 dist/assets/react-Bk1QLD_Y.js       0.03 kB │ gzip:   0.05 kB
 dist/assets/main-D3t8WNYC.js       22.69 kB │ gzip:   7.74 kB
 dist/assets/tdesign-BOU_EK0N.js   686.75 kB │ gzip: 205.47 kB
+✓ built in 53.88s
+The CJS build of Vite's Node API is deprecated. See https://vite.dev/guide/troubleshooting.html#vite-cjs-node-api-deprecated for more details.
 
 (!) Some chunks are larger than 500 kB after minification. Consider:
 - Using dynamic import() to code-split the application
 - Use build.rollupOptions.output.manualChunks to improve chunking: https://rollupjs.org/configuration-options/#output-manualchunks
 - Adjust chunk size limit for this warning via build.chunkSizeWarningLimit.
-✓ built in 29.41s
 BUILD_EXIT=0
 === npm run build:evidence ===
 
 > clawhunt-2466-expiring-leases@1.0.0 build:evidence
 > vite build --mode evidence
 
-The CJS build of Vite's Node API is deprecated. See https://vite.dev/guide/troubleshooting.html#vite-cjs-node-api-deprecated for more details.
 vite v5.4.21 building for evidence...
 transforming...
 ✓ 3906 modules transformed.
@@ -39,10 +38,11 @@ dist-evidence/assets/tdesign-CfYC8rcV.css   517.07 kB │ gzip:  53.13 kB
 dist-evidence/assets/react-Bk1QLD_Y.js        0.03 kB │ gzip:   0.05 kB
 dist-evidence/assets/evidence-C-Mpf5GX.js    24.04 kB │ gzip:   8.33 kB
 dist-evidence/assets/tdesign-BOU_EK0N.js    686.75 kB │ gzip: 205.47 kB
+✓ built in 48.80s
+The CJS build of Vite's Node API is deprecated. See https://vite.dev/guide/troubleshooting.html#vite-cjs-node-api-deprecated for more details.
 
 (!) Some chunks are larger than 500 kB after minification. Consider:
 - Using dynamic import() to code-split the application
 - Use build.rollupOptions.output.manualChunks to improve chunking: https://rollupjs.org/configuration-options/#output-manualchunks
 - Adjust chunk size limit for this warning via build.chunkSizeWarningLimit.
-✓ built in 30.01s
 EVIDENCE_BUILD_EXIT=0
