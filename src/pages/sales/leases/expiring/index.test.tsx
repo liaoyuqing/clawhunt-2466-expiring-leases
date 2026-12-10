@@ -230,10 +230,10 @@ describe("AC4 无数据时显示空状态", () => {
     expect(screen.getByTestId("export-csv")).toHaveAttribute("disabled");
   });
 
-  it("7 天窗口：主文案恒为工单原文「30 天内没有到期租约」，辅助行提示当前为 7 天", async () => {
+  it("7 天窗口：主文案为「7 天内没有到期租约」，与当前窗口一致", async () => {
     render(
       <ExpiringLeasesPage
-        api={fixedApi([lease({ leaseId: "far", leaseEndDate: "2026-12-25" })])}
+        api={fixedApi([lease({ leaseId: "far", leaseEndDate: "2027-06-30" })])}
         now={NOW}
         download={() => undefined}
         navigate={() => undefined}
@@ -241,19 +241,17 @@ describe("AC4 无数据时显示空状态", () => {
       />,
     );
     const empty = await screen.findByTestId("empty-state", {}, { timeout: 5000 });
-    expect(emptyText(empty)).toBe("30 天内没有到期租约");
+    expect(emptyText(empty)).toBe("7 天内没有到期租约");
     expect(screen.getByTestId("empty-window")).toHaveAttribute("data-window", "7");
-    const hint = screen.getByTestId("empty-window-hint");
-    expect(hint.textContent ?? "").toContain("7");
-    expect(hint.textContent ?? "").toContain("天内到期");
+    expect(screen.queryByTestId("empty-window-hint")).toBeNull();
     expect(screen.queryByTestId("lease-table")).toBeNull();
     expect(screen.getByTestId("export-csv")).toHaveAttribute("disabled");
   });
 
-  it("15 天窗口：主文案仍逐字为「30 天内没有到期租约」，辅助行提示当前为 15 天", async () => {
+  it("15 天窗口：主文案为「15 天内没有到期租约」", async () => {
     render(
       <ExpiringLeasesPage
-        api={fixedApi([lease({ leaseId: "far", leaseEndDate: "2026-12-25" })])}
+        api={fixedApi([lease({ leaseId: "far", leaseEndDate: "2027-06-30" })])}
         now={NOW}
         download={() => undefined}
         navigate={() => undefined}
@@ -261,18 +259,37 @@ describe("AC4 无数据时显示空状态", () => {
       />,
     );
     const empty = await screen.findByTestId("empty-state", {}, { timeout: 5000 });
-    expect(emptyText(empty)).toBe("30 天内没有到期租约");
+    expect(emptyText(empty)).toBe("15 天内没有到期租约");
     expect(screen.getByTestId("empty-window")).toHaveAttribute("data-window", "15");
-    expect(screen.getByTestId("empty-window-hint").textContent ?? "").toContain("15");
+    expect(screen.queryByTestId("lease-table")).toBeNull();
+    expect(screen.getByTestId("export-csv")).toHaveAttribute("disabled");
+  });
+
+  it("会所 CQ-03 + 7 天窗口无命中：显示「7 天内没有到期租约」，表格不渲染、导出按钮 disabled", async () => {
+    render(
+      <ExpiringLeasesPage
+        api={fixedApi([
+          lease({ leaseId: "cq01-near", siteCode: "CQ-01", leaseEndDate: "2026-12-12" }),
+          lease({ leaseId: "cq03-far", siteCode: "CQ-03", leaseEndDate: "2027-06-30" }),
+        ])}
+        now={NOW}
+        download={() => undefined}
+        navigate={() => undefined}
+        initialFilters={{ siteCode: "CQ-03", expiryWindow: 7 }}
+      />,
+    );
+    const empty = await screen.findByTestId("empty-state", {}, { timeout: 5000 });
+    expect(emptyText(empty)).toBe("7 天内没有到期租约");
+    expect(screen.getByTestId("empty-window")).toHaveAttribute("data-window", "7");
     expect(screen.queryByTestId("lease-table")).toBeNull();
     expect(screen.getByTestId("export-csv")).toHaveAttribute("disabled");
   });
 
   it.each([
-    { win: 30 as const, text: "30 天内没有到期租约", hint: null },
-    { win: 7 as const, text: "30 天内没有到期租约", hint: "当前窗口：7 天内到期" },
-    { win: 15 as const, text: "30 天内没有到期租约", hint: "当前窗口：15 天内到期" },
-  ])("窗口 $win 天：主文案全等「30 天内没有到期租约」，辅助行随窗口变化", async ({ win, text, hint }) => {
+    { win: 30 as const, text: "30 天内没有到期租约" },
+    { win: 7 as const, text: "7 天内没有到期租约" },
+    { win: 15 as const, text: "15 天内没有到期租约" },
+  ])("窗口 $win 天：主文案全等「$text」", async ({ win, text }) => {
     render(
       <ExpiringLeasesPage
         api={fixedApi([lease({ leaseId: "far", leaseEndDate: "2027-06-30" })])}
@@ -283,15 +300,9 @@ describe("AC4 无数据时显示空状态", () => {
       />,
     );
     const empty = await screen.findByTestId("empty-state", {}, { timeout: 5000 });
-    expect(emptyText(empty)).toBe("30 天内没有到期租约");
     expect(emptyText(empty)).toBe(text);
     expect(screen.getByTestId("empty-window")).toHaveAttribute("data-window", String(win));
-    const hintEl = screen.queryByTestId("empty-window-hint");
-    if (hint === null) {
-      expect(hintEl).toBeNull();
-    } else {
-      expect(hintEl?.textContent ?? "").toBe(hint);
-    }
+    expect(screen.queryByTestId("empty-window-hint")).toBeNull();
     expect(screen.queryByTestId("lease-table")).toBeNull();
     expect(screen.getByTestId("export-csv")).toHaveAttribute("disabled");
   });

@@ -1,0 +1,10 @@
+body {
+  margin: 0;
+  background: #f3f5f8;
+}
+
+.demo-main {
+  margin: 0 auto;
+  max-width: 1440px;
+  padding: 20px 24px 40px;
+}

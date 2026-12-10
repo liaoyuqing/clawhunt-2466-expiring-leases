@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * 证据生成：起本地静态服务 -> Playwright 截取真实页面 -> 落盘截图、样例 CSV、机器可读日志与 Excel 解析校验。
+ * 证据生成：起本地静态服务 -> Playwright 截取真实页面 -> 落盘截图、样例 CSV、机器可读日志与纯 Node UTF-8 解码校验。
  * 全部结果来自本机真实执行，失败即非零退出。
  */
 import { createServer } from "node:http";
@@ -8,7 +8,6 @@ import { readFile, writeFile, mkdir, stat } from "node:fs/promises";
 import { extname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { chromium } from "playwright";
-import XLSX from "xlsx";
 
 const ROOT = resolve(fileURLToPath(new URL("..", import.meta.url)));
 const DIST = join(ROOT, "dist-evidence");
@@ -17,6 +16,8 @@ const EVIDENCE = join(ROOT, "evidence");
 const CHECKS = join(ROOT, "docs", "checks");
 const CSV_SAMPLE = join(ROOT, "samples", "leases-expiring-sample.csv");
 const PORT = Number(process.env.EVIDENCE_PORT ?? 5199);
+/** 样例 CSV 必须的 9 列中文表头（与 src/utils/export-csv.ts 的 CSV_HEADERS 一致）。 */
+const CSV_HEADERS_9 = "企业名,空间单元,工位数,租约到期日,剩余天数,合同编号,原签约顾问,交接的会员经理,最近一次提醒时间";
 
 const MIME = {
   ".html": "text/html; charset=utf-8",
@@ -109,7 +110,7 @@ async function main() {
     const red = pick("red");
     const orange = pick("orange");
     const plain = pick("default");
-    const excel = (rgb) => {
+    const hexColor = (rgb) => {
       const m = /rgba?\((\d+), (\d+), (\d+)/.exec(rgb);
       return m ? "#" + [m[1], m[2], m[3]].map((n) => Number(n).toString(16).padStart(2, "0")).join("") : rgb;
     };
@@ -230,16 +231,19 @@ async function main() {
     });
     const downloadName = captured.fileName;
     const rawBytes = new Uint8Array(Buffer.from(captured.base64, "base64"));
-    // 对称取证：同一次运行里用两种窗口再各校验一次空状态（不落盘）
-    const emptyHintDefault = (await page.goto(`${baseUrl}/evidence.html?panel=empty&window=30`, { waitUntil: "networkidle" }), await page.waitForSelector('[data-testid="empty-state"]'), (await page.$('[data-testid="empty-window-hint"]')) === null ? "（无，30 天即主文案本身）" : ((await page.textContent('[data-testid="empty-window-hint"]')) ?? "").trim());
+    // 对称取证：同一次运行里按 30 / 7 / 15 三种窗口各取一次空状态主文案（不落盘）
+    const emptyText30 = await (async () => {
+      await page.goto(`${baseUrl}/evidence.html?panel=empty&window=30`, { waitUntil: "networkidle" });
+      await page.waitForSelector('[data-testid="empty-state"]');
+      return ((await page.textContent('[data-testid="empty-state"] .empty-state__text')) ?? "").trim();
+    })();
     const windowCopies = [];
     for (const w of [7, 15]) {
       await page.goto(`${baseUrl}/evidence.html?panel=empty&window=${w}`, { waitUntil: "networkidle" });
       await page.waitForSelector('[data-testid="empty-state"]');
       windowCopies.push({
         w,
-        text: (await page.textContent('[data-testid="empty-state"] .empty-state__text')).trim(),
-        hint: ((await page.textContent('[data-testid="empty-window-hint"]')) ?? "").trim(),
+        text: ((await page.textContent('[data-testid="empty-state"] .empty-state__text')) ?? "").trim(),
       });
     }
     await page.goto(`${baseUrl}/evidence.html`, { waitUntil: "networkidle" });
@@ -257,7 +261,7 @@ async function main() {
     await page.screenshot({ path: ac3Shot, fullPage: false });
     shots.push("evidence/ac3.png");
 
-    // CSV 字节与 Excel 解析校验
+    // CSV 字节与 UTF-8 解码校验（纯 Node，不依赖第三方解析库）
     const bom = Array.from(rawBytes.slice(0, 3)).map((b) => b.toString(16).toUpperCase().padStart(2, "0"));
     const text = new TextDecoder("utf-8").decode(rawBytes);
     const bodyText = text.replace(/^\uFEFF/, "");
@@ -267,20 +271,19 @@ async function main() {
     const lines = bodyText.split(/\r\n|\n/);
     const header = lines[0];
     const dataRows = lines.length - 1;
-    const wb = XLSX.read(rawBytes, { type: "array", raw: false, codepage: 65001 });
-    const ws = wb.Sheets[wb.SheetNames[0]];
-    const sheetRows = XLSX.utils.sheet_to_json(ws, { header: 1, raw: false });
-    const excelHeader = sheetRows[0].join(",");
-    const excelDataRows = sheetRows.length - 1;
-    const excelFirstCell = String(sheetRows[1]?.[0] ?? "");
+    // 纯 Node 按 UTF-8 解码校验（不依赖任何第三方解析库）：BOM 在前、首行为中文表头、行数与筛选结果一致、无替换字符
+    const decodedHeader = header.trim();
+    const decodedDataRows = dataRows;
+    const firstCompany = String(lines[1]?.split(",")[0] ?? "");
+    const hasReplacement = bodyText.includes("\uFFFD");
 
     // ---------- AC4：空状态 ----------
-    // 工单要求的空状态面板：切到 7 天窗口且无命中，主文案仍为工单原文，辅助行说明当前窗口
+    // 空状态面板：切到 7 天窗口且无命中，主文案与当前窗口一致（7 天内没有到期租约）
     await page.goto(`${baseUrl}/evidence.html?panel=empty&window=7`, { waitUntil: "networkidle" });
     await page.waitForSelector('[data-testid="empty-state"]');
     const emptyText = (await page.textContent('[data-testid="empty-state"] .empty-state__text'))?.trim();
     const emptyWindow = await page.getAttribute('[data-testid="empty-window"]', "data-window");
-    const emptyHintShown = (await page.textContent('[data-testid="empty-window-hint"]'))?.trim();
+    const emptyHintShown = (await page.$('[data-testid="empty-window-hint"]')) === null ? null : ((await page.textContent('[data-testid="empty-window-hint"]')) ?? "").trim();
     const tableHidden = (await page.$('[data-testid="lease-table"]')) === null;
     const ac4Shot = join(EVIDENCE, "ac4.png");
     await page.screenshot({ path: ac4Shot, fullPage: true });
@@ -293,13 +296,13 @@ async function main() {
     const entries = [
       ["AC1", "剩余 7 天行-企业名", "红色档（<=7 天）", fmt(red?.company), "evidence/ac1.png"],
       ["AC1", "剩余 7 天行-className", "due-days--red", fmt(red?.className), "evidence/ac1.png"],
-      ["AC1", "剩余 7 天行-计算色值", "#d54941", fmt(red ? excel(red.color) : ""), "evidence/ac1.png"],
+      ["AC1", "剩余 7 天行-计算色值", "#d54941", fmt(red ? hexColor(red.color) : ""), "evidence/ac1.png"],
       ["AC1", "剩余 8 天行-企业名", "橙色档（8-15 天）", fmt(orange?.company), "evidence/ac1.png"],
       ["AC1", "剩余 8 天行-className", "due-days--orange", fmt(orange?.className), "evidence/ac1.png"],
-      ["AC1", "剩余 8 天行-计算色值", "#ed7b2f", fmt(orange ? excel(orange.color) : ""), "evidence/ac1.png"],
+      ["AC1", "剩余 8 天行-计算色值", "#ed7b2f", fmt(orange ? hexColor(orange.color) : ""), "evidence/ac1.png"],
       ["AC1", "剩余 16 天行-企业名", "默认档（16-30 天）", fmt(plain?.company), "evidence/ac1.png"],
       ["AC1", "剩余 16 天行-className", "due-days--default", fmt(plain?.className), "evidence/ac1.png"],
-      ["AC1", "剩余 16 天行-计算色值", "#1f2733", fmt(plain ? excel(plain.color) : ""), "evidence/ac1.png"],
+      ["AC1", "剩余 16 天行-计算色值", "#1f2733", fmt(plain ? hexColor(plain.color) : ""), "evidence/ac1.png"],
       ["AC1", "页面同时可见的三档行数", ">=3 行（红档 + 橙档 + 默认档）", String(rows.length), "docs/checks/ac-states.log"],
       ["AC1", "ac1.png 裁切区内的档位行数", ">=3（红 / 橙 / 默认三档同行）", String(ac1ToneRows.filter((r) => ["red", "orange", "default"].includes(r.tone)).length) + "（该片为表格 7 至 16 天段）", "evidence/ac1.png"],
       ["AC1", "ac1.png 尺寸", "1600 × 698 像素（三档同行的一片）", AC1_SIZE, "evidence/ac1.png"],
@@ -322,7 +325,7 @@ async function main() {
           .map((t) => {
             const r = ac1ToneRows.find((x) => x.tone === t && x.days === (t === "red" ? "7" : t === "orange" ? "8" : "16"))
               ?? ac1ToneRows.find((x) => x.tone === t);
-            return `${t}=${r ? excel(r.color) : "缺失"}(${r ? r.text : "-"})`;
+            return `${t}=${r ? hexColor(r.color) : "缺失"}(${r ? r.text : "-"})`;
           })
           .join(" "),
         "evidence/ac1.png",
@@ -352,16 +355,14 @@ async function main() {
       ["AC3", "浏览器侧 CRLF 数", "= 落盘后 CRLF 数 " + crlfCount, String(captured.crlfCount), "samples/leases-expiring-sample.csv"],
       ["AC3", "落盘后再读字节数", "= 导出 Blob 字节数 " + rawBytes.length, String(diskBytes.length), "samples/leases-expiring-sample.csv"],
       ["AC3", "落盘后再读 CRLF 数", "= " + crlfCount + "（与浏览器侧一致）", String(diskCrlf), "samples/leases-expiring-sample.csv"],
-      ["AC3", "Excel(XLSX) 解析表头", header, excelHeader, "samples/leases-expiring-sample.csv"],
-      ["AC3", "Excel(XLSX) 数据行数", String(resultCount), String(excelDataRows), "samples/leases-expiring-sample.csv"],
-      ["AC3", "Excel 解析首条企业名", "无乱码（含中文）", excelFirstCell, "samples/leases-expiring-sample.csv"],
-      ["AC4", "空状态主文案（工单原文，任何窗口都恒为这一句）", "30 天内没有到期租约", fmt(emptyText), "evidence/ac4.png"],
+      ["AC3", "UTF-8 解码后首行 = 9 列中文表头", CSV_HEADERS_9, decodedHeader, "samples/leases-expiring-sample.csv"],
+      ["AC3", "UTF-8 解码后数据行数", "= 页面筛选结果数 " + resultCount, String(decodedDataRows), "samples/leases-expiring-sample.csv"],
+      ["AC3", "UTF-8 解码后是否出现替换字符 U+FFFD", "false", String(hasReplacement), "samples/leases-expiring-sample.csv"],
+      ["AC3", "首条数据的企业名（中文可读）", "非空且无乱码", firstCompany, "samples/leases-expiring-sample.csv"],
+      ["AC4", "空状态主文案（随当前到期窗口）", "7 天内没有到期租约（截图为其 7 天窗口）", fmt(emptyText), "evidence/ac4.png"],
       ["AC4", "空状态截图所用到期窗口", "7（筛选无命中，会所 CQ-03 + 7 天）", fmt(emptyWindow), "evidence/ac4.png"],
-      ["AC4", "截图里的辅助行文案", "当前窗口：7 天内到期", fmt(emptyHintShown), "evidence/ac4.png"],
-      ["AC4", "7/15 天窗口下主文案仍逐字一致", "7 天与 15 天窗口的主文案都 = 30 天内没有到期租约", windowCopies.map((c) => `${c.w} 天 -> ${c.text}`).join("；"), "evidence/ac4.png"],
-      ["AC4", "7/15 天窗口的辅助行（窗口信息只在辅助行）", "当前窗口：7 天内到期 / 当前窗口：15 天内到期", windowCopies.map((c) => `${c.w} 天 -> ${c.hint}`).join("；"), "evidence/ac4.png"],
-      ["AC4", "30 天窗口是否显示辅助行", "（无，30 天即主文案本身）", emptyHintDefault, "evidence/ac4.png"],
-      ["AC4", "15 天窗口是否显示辅助行", "显示，且文案为「当前窗口：15 天内到期」", windowCopies[1].hint, "evidence/ac4.png"],
+      ["AC4", "主文案之外是否还有额外提示行", "false（已移除）", emptyHintShown === null ? "无（null）" : emptyHintShown, "evidence/ac4.png"],
+      ["AC4", "30 / 7 / 15 天窗口主文案", "30 天内没有到期租约 / 7 天内没有到期租约 / 15 天内没有到期租约", [{ w: 30, text: emptyText30 }, ...windowCopies].map((c) => `${c.w} 天 -> ${c.text}`).join("；"), "evidence/ac4.png"],
       ["AC4", "表格是否隐藏", "true", String(tableHidden), "evidence/ac4.png"],
     ];
 
@@ -384,20 +385,20 @@ async function main() {
     if (diskBytes.length !== rawBytes.length || diskCrlf !== crlfCount || diskText[0] !== "\uFEFF") {
       failures.push("AC3 disk re-read mismatch: " + diskBytes.length + "/" + rawBytes.length);
     }
-    if (excelDataRows !== resultCount) failures.push("AC3 excel rows");
-    if (!excelHeader.startsWith("企业名,空间单元")) failures.push("AC3 excel header");
-    if (emptyText !== "30 天内没有到期租约") failures.push("AC4 default empty text");
-    if (windowCopies[0].text !== "30 天内没有到期租约") failures.push("AC4 7-day empty text must stay the ticket wording");
-    if (windowCopies[1].text !== "30 天内没有到期租约") failures.push("AC4 15-day empty text must stay the ticket wording");
+    if (decodedDataRows !== resultCount) failures.push("AC3 decoded rows");
+    if (decodedHeader !== CSV_HEADERS_9) failures.push("AC3 decoded header");
+    if (hasReplacement) failures.push("AC3 replacement char in decoded text");
+    if (emptyText !== "7 天内没有到期租约") failures.push("AC4 7-day empty text");
+    if (windowCopies[0].text !== "7 天内没有到期租约") failures.push("AC4 7-day empty text (panel switch)");
+    if (windowCopies[1].text !== "15 天内没有到期租约") failures.push("AC4 15-day empty text");
+    if (emptyText30 !== "30 天内没有到期租约") failures.push("AC4 default 30-day empty text");
     if (emptyWindow !== "7") failures.push("AC4 screenshot must use the 7-day window panel");
-    if (emptyHintShown !== "当前窗口：7 天内到期") failures.push("AC4 screenshot hint text");
-    if (windowCopies[0].hint !== "当前窗口：7 天内到期") failures.push("AC4 7-day window hint");
-    if (windowCopies[1].hint !== "当前窗口：15 天内到期") failures.push("AC4 15-day window hint");
+    if (emptyHintShown !== null) failures.push("AC4 hint row must be removed");
 
     log("");
     log("[evidence] 截图:" + shots.join(" , "));
     log("[evidence] 样例 CSV: samples/leases-expiring-sample.csv（" + rawBytes.length + " bytes，BOM=" + bom.join(" ") + "）");
-    log("[evidence] 筛选结果数=" + resultCount + "，CSV 数据行数=" + dataRows + "，Excel 解析行数=" + excelDataRows);
+    log("[evidence] 筛选结果数=" + resultCount + "，CSV 数据行数=" + dataRows + "，UTF-8 解码行数=" + decodedDataRows);
     log("[evidence] CSV 字节=" + rawBytes.length + "，CRLF=" + crlfCount + "，切分段数=" + bodyText.split("\r\n").length + "，末行带结束符=" + endsWithCrlf);
     log("[evidence] ac-states.log 写入 " + entries.length + " 条状态");
     if (pageErrors.length) log("[evidence] 页面错误: " + pageErrors.join("; "));

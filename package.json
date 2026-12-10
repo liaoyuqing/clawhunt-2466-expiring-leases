@@ -5,6 +5,7 @@
   "description": "会员空间平台 · 30 天内到期租约清单页 /sales/leases/expiring（虚构测试数据）",
   "scripts": {
     "dev": "vite",
+    "demo": "vite --open /demo.html",
     "build": "tsc --noEmit && vite build",
     "build:evidence": "vite build --mode evidence",
     "preview": "vite preview",
@@ -31,7 +32,6 @@
     "playwright": "^1.47.0",
     "typescript": "^5.5.4",
     "vite": "^5.4.0",
-    "vitest": "^2.0.5",
-    "xlsx": "^0.18.5"
+    "vitest": "^2.0.5"
   }
 }

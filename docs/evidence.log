@@ -6,8 +6,8 @@
 
 [evidence] 截图:evidence/ac1.png , evidence/ac2.png , evidence/ac3.png , evidence/ac4.png
 [evidence] 样例 CSV: samples/leases-expiring-sample.csv（2408 bytes，BOM=EF BB BF）
-[evidence] 筛选结果数=28，CSV 数据行数=28，Excel 解析行数=28
+[evidence] 筛选结果数=28，CSV 数据行数=28，UTF-8 解码行数=28
 [evidence] CSV 字节=2408，CRLF=28，切分段数=29，末行带结束符=false
-[evidence] ac-states.log 写入 44 条状态
+[evidence] ac-states.log 写入 42 条状态
 [evidence] ALL PASS
 EVIDENCE_EXIT=0

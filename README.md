@@ -42,6 +42,7 @@ docs/install.log, docs/test.log, docs/typecheck.log, docs/build.log, docs/eviden
 ```bash
 npm ci               # 或 npm install，按 package-lock.json 安装
 npm run dev          # 开发服务器，端口 5186，浏览器打开 /sales/leases/expiring
+npm run demo         # 独立演示入口（mock，无后端无登录），打开 /demo.html
 npm run test         # 组件测试与单元测试，54 个用例
 npm run check:csv    # 离线确定性判据（纯 Node，不启浏览器），18 条断言
 npm run build        # tsc --noEmit + vite build，产物 dist/
@@ -87,14 +88,14 @@ npm run evidence     # 依赖 dist-evidence/，Playwright 截图 + 生成样例 
 | AC2 3 天内已提醒：按钮禁用 + 下次可提醒日期 | 按钮带 disabled；提示「可于 YYYY-MM-DD 再次提醒」；429 同提示 | `index.test.tsx` AC2 四个用例 | evidence/ac2.png |
 | AC3 导出 CSV 用 Excel 打开不乱码、行数 = 筛选结果数 | 前 3 字节 EF BB BF、中文表头、行数 = 筛选结果数 | `csv.test.ts` 8 个用例（含末行不带结束符的 CRLF 口径）+ `index.test.tsx` AC3 两个用例 + `npm run check:csv` 18 条离线断言 | samples/leases-expiring-sample.csv、evidence/ac3.png、docs/checks/ac-states.log |
 | 加载失败兜底（附加用例） | 只显示中文提示 / 兜底文案，不含堆栈 | `index.test.tsx` 2 个用例 + `api/leaseApi.test.ts` 7 个用例 | docs/test.log |
-| AC4 无数据空状态 | 主文案恒为工单原文「30 天内没有到期租约」（常量 `EMPTY_TEXT`，任何窗口都不变）；窗口信息放在独立辅助行 `empty-window-hint`（7 天→「当前窗口：7 天内到期」、15 天同理，30 天不显示辅助行） | `index.test.tsx` AC4 七例（默认 30 天全等断言 1 例、7 天 1 例、15 天 1 例、`it.each` 30/7/15 三例参数化、有数据但筛选无命中 1 例，共 7 例） | evidence/ac4.png，docs/checks/ac-states.log |
+| AC4 无数据空状态 | 主文案随当前到期窗口生成：30 天窗口逐字为工单原文「30 天内没有到期租约」，7 天「7 天内没有到期租约」，15 天「15 天内没有到期租约」（无辅助提示行） | `index.test.tsx` AC4 八例（默认 30 天、7 天、15 天、会所 CQ-03 + 7 天无命中各 1 例，`it.each` 30/7/15 三例参数化，关键词无命中 1 例） | evidence/ac4.png，docs/checks/ac-states.log |
 
 ### AC3 「用 Excel 打开不乱码」的验证方法
 
 1. 字节层面：文件前 3 个字节必须是 `EF BB BF`（UTF-8 BOM），Excel 见到 BOM 才按 UTF-8 解码中文；
    没有 BOM 的 CSV 会被按本地 ANSI 代码页打开，中文变乱码。可用 `Format-Hex samples/leases-expiring-sample.csv` 查看首行。
 2. 表头为中文：企业名、空间单元、工位数、租约到期日、剩余天数、合同编号、原签约顾问、交接的会员经理、最近一次提醒时间。
-3. Excel 可读：`scripts/run-evidence.mjs` 用 SheetJS（xlsx）按二进制读取样例文件，断言解析出的表头与中文企业名无乱码、
+3. Excel 可读：`scripts/run-evidence.mjs` 用纯 Node 读字节后按 UTF-8 解码（不依赖任何第三方解析库），断言首行等于 9 列中文表头、无替换字符 U+FFFD、企业名可读、
    数据行数等于页面上的筛选结果数（实测 28 = 28）。Windows 上也可双击该文件，Excel 直接显示中文表头与中文企业名。
 4. 行数：`CSV 数据行数 = 当前筛选结果数`，不导出全表；样例为「全部会所 · 30 天窗口」共 28 条。
    行尾口径：每行 `\r\n` 结尾、末行不追加结束符，故 `CRLF 个数 = 数据行数 28`，按 CRLF 切分段数 `= 29`；`docs/checks/ac-states.log` 里同时记录浏览器侧与落盘后再读的 CRLF 数，二者必须一致。
@@ -131,7 +132,7 @@ npm ci && npm run check:csv     # 等价于 node scripts/csv-offline-check.mjs
 | ac1.png | 三档剩余天数同行的一片（1600×698，由 `npm run evidence` 生成）：第 10 行 7 天红 `#d54941`、第 11 行 8 天橙 `#ed7b2f`、第 19 行 16 天默认色 `#1f2733`，虚线框 + 浅蓝底标出这三行 |
 | ac2.png | 冷却行按钮置灰并显示「可于 … 再次提醒」，悬浮显示 Tooltip；「演示限流企业」行点击后 429 同提示 |
 | ac3.png | 点击「导出 CSV」后的页面与导出提示（28 行已导出） |
-| ac4.png | 会所 CQ-03 + 7 天窗口的筛选结果为空：主文案「30 天内没有到期租约」（工单原文，不随窗口变化），其下辅助行「当前窗口：7 天内到期」，导出按钮禁用 |
+| ac4.png | 会所 CQ-03 + 7 天窗口的筛选结果为空：主文案「7 天内没有到期租约」（与当前窗口一致），导出按钮禁用 |
 
 ## 6. 文件约定
 

@@ -1,10 +1,10 @@
 /**
- * 离线确定性判据（无浏览器、无 jsdom、无 xlsx）：npm run check:csv
+ * 离线确定性判据（无浏览器、无 jsdom）：npm run check:csv
  *
  * 用工程自带 devDependency typescript（node_modules/typescript）把 src/utils 下与线上页面同一份纯函数源码
  * 转译成 ESM 到 scripts/.cache-csv-offline/（已进 .gitignore），再 import 编译产物，用与页面完全相同的
  * filterLeases + toCsvRows + buildCsv 生成 CSV，逐条断言字节级口径。全程只用 Node 与本地已装的 typescript：
- * 不启浏览器、不需要 jsdom、不需要 xlsx、不联网。编译失败或断言不过都以非 0 退出码结束，不做静默跳过。
+ * 不启浏览器、不需要 jsdom、不联网。编译失败或断言不过都以非 0 退出码结束，不做静默跳过。
  */
 import { existsSync, mkdirSync, readFileSync, rmSync, statSync, writeFileSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
@@ -168,7 +168,7 @@ check("转译缓存目录是本次运行刷新的（未复用旧产物）", "距
 check("公式注入防护", "'=SUM(A1:A2)", String(guarded), guarded === "'=SUM(A1:A2)");
 
 const failed = checks.filter(function (c) { return !c.ok; });
-console.log("[check:csv] 离线确定性判据（Node " + process.version + " / " + process.platform + "，无浏览器、无 jsdom、无 xlsx）");
+console.log("[check:csv] 离线确定性判据（Node " + process.version + " / " + process.platform + "，无浏览器、无 jsdom）");
 console.log("[check:csv] 由 src/utils/{date,lease-days,filters,csv-core,export-csv}.ts 同一份源码（typescript 转译）生成 CSV，共 " + checks.length + " 条断言");
 for (const c of checks) {
   console.log("  " + (c.ok ? "PASS" : "FAIL") + "  " + c.name + " | 期望 " + c.expect + " | 实测 " + c.actual);
